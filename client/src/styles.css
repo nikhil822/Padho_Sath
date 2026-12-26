@@ -4,7 +4,6 @@
   --page: #fff8ec;
   --brand: #b4430f;
   --green: #17693a;
-  --amber: #8a5a00;
   --blue: #1f57a4;
   --purple: #7a3b8f;
   /* Android phones already include Noto Sans Devanagari. */
@@ -50,14 +49,12 @@ h1 { font-size: 22px; margin: 0; }
 .word-icon { font-size: 20px; font-weight: 700; }
 
 .correct { color: var(--green); }
-.close { color: var(--amber); }
-.close .word-text { border-bottom-style: dashed; }
-.different { color: var(--blue); }
-.different .word-text { border-bottom-style: double; border-bottom-width: 6px; }
+.mismatch { color: var(--blue); }
+.mismatch .word-text { border-bottom-style: double; border-bottom-width: 6px; }
 .missed { color: var(--purple); }
 .missed .word-text { border-bottom-style: dotted; }
-.unchecked { color: var(--soft); }
-.unchecked .word-text { border-bottom-color: transparent; }
+.uncertain { color: var(--soft); }
+.uncertain .word-text { border-bottom-color: transparent; }
 
 .legend {
   display: flex;
