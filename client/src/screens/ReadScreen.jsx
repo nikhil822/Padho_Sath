@@ -15,11 +15,27 @@ const ERROR_ICONS = {
   mic_denied: "🎤",
   mic_missing: "🎤",
   mic_failed: "🎤",
-  no_speech: "👂",
   network: "📶",
   too_many_requests: "⏳",
   daily_limit: "🌙",
 };
+
+function ResultNotices({ result, t }) {
+  if (result.uncertain) {
+    return <Notice icon="👂" text={result.reason === "no_speech" ? t.noSpeech : t.unclear} />;
+  }
+  const wordsWith = (outcome) =>
+    result.words.filter((w) => w.outcome === outcome).map((w) => w.word.replace(/[।?!.,]/g, "")).join(", ");
+  const mismatch = wordsWith("mismatch");
+  const missed = wordsWith("missed");
+  if (!mismatch && !missed) return <Notice icon="🌟" text={t.wellRead} />;
+  return (
+    <>
+      {mismatch && <Notice icon="💪" text={<>{t.tryAgain} <span lang="hi" translate="no">{mismatch}</span></>} />}
+      {missed && <Notice icon="🗣️" text={<>{t.practise} <span lang="hi" translate="no">{missed}</span></>} />}
+    </>
+  );
+}
 
 export default function ReadScreen() {
   const [lang, setLang] = useState(() => (localStorage.getItem(LANGUAGE_KEY) === "en" ? "en" : "hi"));
@@ -90,18 +106,14 @@ export default function ReadScreen() {
       </header>
 
       <section className="card" aria-live="polite">
-        {result ? (
+        {result && !result.uncertain ? (
           <WordResults words={result.words} labels={t.labels} />
         ) : (
           <p className="sentence" lang="hi" translate="no">{sentence.text}</p>
         )}
       </section>
 
-      {result && (
-        result.practice.length === 0
-          ? <Notice icon="🌟" text={t.wellRead} />
-          : <Notice icon="💪" text={<>{t.practise} <span lang="hi" translate="no">{result.practice.join(", ")}</span></>} />
-      )}
+      {result && <ResultNotices result={result} t={t} />}
       {error && <Notice icon={ERROR_ICONS[error] ?? "🔄"} text={t.errors[error] ?? t.errors.other} />}
       {server === "waking" && (
         <Notice icon="🌅" text={t.waking} />

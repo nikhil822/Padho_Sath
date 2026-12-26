@@ -2,10 +2,10 @@ import { Router } from "express";
 import multer from "multer";
 import { rateLimit } from "express-rate-limit";
 import { compareReading } from "../lib/compareReading.js";
+import { toOutcomes } from "../lib/outcomes.js";
 import { sentences } from "../lib/sentences.js";
 
 const AUDIO_TYPE = /^(audio\/[\w.+-]+|video\/(webm|mp4))$/;
-const HAS_WORDS = /[\p{L}\p{N}]/u;
 
 // Memory storage: a child's audio is never written to disk.
 const upload = multer({
@@ -41,9 +41,7 @@ export function readRouter({ transcribe, takeCall }) {
       language: sentence.language,
     });
 
-    // Silence is a recording problem, not six missed words.
-    if (!HAS_WORDS.test(transcript)) return fail(res, 422, "no_speech");
-    res.json(compareReading(sentence.text, transcript, words));
+    res.json(toOutcomes(compareReading(sentence.text, transcript, words)));
   });
 
   return router;

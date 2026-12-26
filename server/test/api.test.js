@@ -37,14 +37,18 @@ test("a reading returns word results", async (t) => {
   const res = await read(await start(t));
   assert.equal(res.status, 200);
   const body = await res.json();
-  assert.equal(body.words[3].label, "different");
-  assert.deepEqual(body.extras, ["राम"]);
-  assert.deepEqual(body.practice, ["सुबह", "स्कूल"]); // long pause, then a different word
+  assert.deepEqual(body.words[2], { word: "सुबह", outcome: "correct", longPause: true });
+  assert.deepEqual(body.words[3], { word: "स्कूल", outcome: "mismatch", longPause: false });
+  assert.equal(body.uncertain, false);
+  assert.ok(!JSON.stringify(body).includes("बाज़ार")); // what the child said stays on the server
 });
 
-test("silence is reported as no speech", async (t) => {
+test("silence is uncertain, not a mistake", async (t) => {
   const base = await start(t, { transcribe: async () => ({ transcript: "", words: [] }) });
-  await expectError(await read(base), 422, "no_speech");
+  const res = await read(base);
+  assert.equal(res.status, 200);
+  const body = await res.json();
+  assert.deepEqual([body.uncertain, body.reason, body.accuracy], [true, "no_speech", null]);
 });
 
 test("bad requests are refused without using a paid call", async (t) => {
