@@ -1,0 +1,14 @@
+{
+  "request_id": "sample-written-from-docs-not-a-real-reply",
+  "transcript": "राम राम रोज़ सुबह बाज़ार जाता है।",
+  "words": [
+    { "text": "राम", "start": 0.4, "end": 0.7 },
+    { "text": "राम", "start": 0.9, "end": 1.2 },
+    { "text": "रोज़", "start": 1.3, "end": 1.7 },
+    { "text": "सुबह", "start": 3.6, "end": 4.1 },
+    { "text": "बाज़ार", "start": 4.3, "end": 4.9 },
+    { "text": "जाता", "start": 5.0, "end": 5.3 },
+    { "text": "है।", "start": 5.4, "end": 5.6 }
+  ],
+  "language_code": "hi-IN"
+}

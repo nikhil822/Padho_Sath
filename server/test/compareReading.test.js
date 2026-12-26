@@ -1,0 +1,76 @@
+// Run: node --test
+import test from "node:test";
+import assert from "node:assert/strict";
+import { compareReading } from "../src/lib/compareReading.js";
+
+const labels = (r) => r.words.map((w) => w.label);
+const S = "राम रोज़ सुबह स्कूल जाता है।";
+
+test("correct reading has no mistakes", () => {
+  const r = compareReading(S, "राम रोज सुबह स्कूल जाता है");
+  assert.equal(r.accuracy, 1);
+  assert.deepEqual(r.practice, []);
+});
+
+test("skipped word is missed", () => {
+  const r = compareReading(S, "राम रोज स्कूल जाता है");
+  assert.deepEqual(r.practice, ["सुबह"]);
+  assert.equal(r.words[2].label, "missed");
+});
+
+test("swapped word is different", () => {
+  const r = compareReading(S, "राम रोज सुबह बाजार जाता है");
+  assert.deepEqual(r.practice, ["स्कूल"]);
+  assert.equal(r.words[3].label, "different");
+});
+
+test("small slip is close", () => {
+  const r = compareReading(S, "राम रोज सुबह स्कूल जाती है");
+  assert.equal(r.words[4].label, "close");
+});
+
+test("repeated word is extra, not a mistake", () => {
+  const r = compareReading(S, "राम राम रोज सुबह स्कूल जाता है");
+  assert.equal(r.accuracy, 1);
+  assert.deepEqual(r.extras, ["राम"]);
+});
+
+test("different spacing is not a mistake", () => {
+  assert.equal(compareReading("काम कर के आओ", "काम करके आओ").accuracy, 1);
+  assert.equal(compareReading("काम करके आओ", "काम कर के आओ").accuracy, 1);
+});
+
+test("chandrabindu and anusvara match", () => {
+  assert.equal(compareReading("माँ आई", "मां आई").accuracy, 1);
+});
+
+test("digits are not judged", () => {
+  const r = compareReading("मेरे पास 5 आम हैं", "मेरे पास पांच आम हैं");
+  assert.deepEqual(labels(r), ["correct", "correct", "unchecked", "correct", "correct"]);
+});
+
+test("long pause is flagged for practice", () => {
+  const r = compareReading("राम स्कूल गया", "", [
+    { text: "राम", start: 0, end: 0.4 },
+    { text: "स्कूल", start: 2.6, end: 3.1 },
+    { text: "गया", start: 3.2, end: 3.6 },
+  ]);
+  assert.equal(r.accuracy, 1);
+  assert.deepEqual(r.practice, ["स्कूल"]);
+});
+
+test("silence marks every word missed", () => {
+  const r = compareReading("राम घर गया", "");
+  assert.deepEqual(labels(r), ["missed", "missed", "missed"]);
+});
+
+// Saaras returns null for the start or end of a word it couldn't time.
+test("missing word times are not treated as a long pause", () => {
+  const r = compareReading("राम स्कूल गया", "", [
+    { text: "राम", start: 0, end: null },
+    { text: "स्कूल", start: 2.6, end: 3.1 },
+    { text: "गया", start: null, end: null },
+  ]);
+  assert.equal(r.accuracy, 1);
+  assert.deepEqual(r.practice, []);
+});
