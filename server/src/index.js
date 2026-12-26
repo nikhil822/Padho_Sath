@@ -1,4 +1,4 @@
-import { createApp } from "./app.js";
+import { createApp } from "./createApp.js";
 import { createDailyLimit } from "./lib/dailyLimit.js";
 import { transcribe } from "./sarvam/stt.js";
 
