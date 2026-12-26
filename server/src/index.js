@@ -1,3 +1,4 @@
+import express from "express";
 import { createApp } from "./createApp.js";
 import { createDailyLimit } from "./lib/dailyLimit.js";
 import { transcribe } from "./sarvam/stt.js";
@@ -10,6 +11,7 @@ if (!SARVAM_API_KEY) {
 }
 
 const app = createApp({
+  express,
   transcribe,
   takeCall: createDailyLimit(Number(DAILY_CALL_LIMIT) || 300),
   clientOrigin: CLIENT_ORIGIN,
