@@ -2,28 +2,39 @@ import { useCallback, useEffect, useState } from "react";
 import { sendReading, waitForServer } from "../api.js";
 import { useRecorder } from "../useRecorder.js";
 import { sentence } from "../sentence.js";
+import { STRINGS } from "../strings.js";
+import LanguageSwitch from "../components/LanguageSwitch.jsx";
 import Notice from "../components/Notice.jsx";
 import WordResults from "../components/WordResults.jsx";
 
-const CONSENT_KEY = "padho-saath-audio-consent";
+const CONSENT_KEY = "padhosath-audio-consent";
 
-const ERRORS = {
-  mic_denied: { icon: "🎤", hi: "माइक की अनुमति नहीं मिली। ब्राउज़र की सेटिंग में माइक चालू करें।", en: "Microphone permission is off. Turn it on in your browser settings." },
-  mic_missing: { icon: "🎤", hi: "इस ब्राउज़र में माइक नहीं मिला।", en: "No microphone found, or this page isn't on HTTPS." },
-  mic_failed: { icon: "🎤", hi: "माइक चालू नहीं हुआ। चलो, फिर से कोशिश करें।", en: "The microphone didn't start. Let's try that again." },
-  no_speech: { icon: "👂", hi: "आवाज़ सुनाई नहीं दी। थोड़ा पास आकर फिर से पढ़ें।", en: "We didn't hear anything. Come a little closer and read again." },
-  network: { icon: "📶", hi: "इंटरनेट नहीं चल रहा। जाँचकर फिर से कोशिश करें।", en: "Connection problem. Check the internet and try again." },
-  too_many_requests: { icon: "⏳", hi: "एक मिनट रुककर फिर से पढ़ें।", en: "Please wait a minute, then read again." },
-  daily_limit: { icon: "🌙", hi: "आज के लिए इतना ही। कल फिर पढ़ेंगे!", en: "The app has reached today's limit. Come back tomorrow." },
+const LANGUAGE_KEY = "padhosath-language";
+
+const ERROR_ICONS = {
+  mic_denied: "🎤",
+  mic_missing: "🎤",
+  mic_failed: "🎤",
+  no_speech: "👂",
+  network: "📶",
+  too_many_requests: "⏳",
+  daily_limit: "🌙",
 };
-const OTHER_ERROR = { icon: "🔄", hi: "कुछ रुकावट आई। चलो, फिर से कोशिश करें।", en: "Something got stuck. Let's try that again." };
 
 export default function ReadScreen() {
+  const [lang, setLang] = useState(() => (localStorage.getItem(LANGUAGE_KEY) === "en" ? "en" : "hi"));
+  const t = STRINGS[lang];
   const [server, setServer] = useState("checking"); // checking | waking | ready | down
   const [agreed, setAgreed] = useState(() => localStorage.getItem(CONSENT_KEY) === "yes");
   const [sending, setSending] = useState(false);
   const [result, setResult] = useState(null);
   const [error, setError] = useState(null);
+
+  // Tells screen readers and the browser's translator which language the page is in.
+  useEffect(() => {
+    document.documentElement.lang = lang;
+    localStorage.setItem(LANGUAGE_KEY, lang);
+  }, [lang]);
 
   const connect = useCallback(async () => {
     setServer("checking");
@@ -66,35 +77,38 @@ export default function ReadScreen() {
     setAgreed(true);
   }
 
-  let buttonText = "पढ़ना शुरू करें";
-  if (recording) buttonText = "पढ़ लिया";
-  else if (sending) buttonText = "सुन रहे हैं…";
-  else if (result || error) buttonText = "फिर से पढ़ें";
+  let buttonText = t.start;
+  if (recording) buttonText = t.stop;
+  else if (sending) buttonText = t.sending;
+  else if (result || error) buttonText = t.again;
 
   return (
     <main>
-      <h1>📖 पढ़ो साथ</h1>
+      <header>
+        <h1 translate="no">📖 PadhoSath</h1>
+        <LanguageSwitch lang={lang} onChange={setLang} label={t.chooseLanguage} />
+      </header>
 
       <section className="card" aria-live="polite">
         {result ? (
-          <WordResults words={result.words} />
+          <WordResults words={result.words} labels={t.labels} />
         ) : (
-          <p className="sentence">{sentence.text}</p>
+          <p className="sentence" lang="hi" translate="no">{sentence.text}</p>
         )}
       </section>
 
       {result && (
         result.practice.length === 0
-          ? <Notice icon="🌟" hi="बहुत बढ़िया पढ़ा!" en="Lovely reading!" />
-          : <Notice icon="💪" hi={`चलो, फिर से पढ़ें: ${result.practice.join(", ")}`} en="Let's try these words again." />
+          ? <Notice icon="🌟" text={t.wellRead} />
+          : <Notice icon="💪" text={<>{t.practise} <span lang="hi" translate="no">{result.practice.join(", ")}</span></>} />
       )}
-      {error && <Notice {...(ERRORS[error] ?? OTHER_ERROR)} />}
+      {error && <Notice icon={ERROR_ICONS[error] ?? "🔄"} text={t.errors[error] ?? t.errors.other} />}
       {server === "waking" && (
-        <Notice icon="🌅" hi="ऐप जाग रहा है… एक मिनट लग सकता है।" en="The app is waking up. This can take a minute." />
+        <Notice icon="🌅" text={t.waking} />
       )}
       {server === "down" && (
-        <Notice icon="📶" hi="ऐप से जुड़ नहीं पाए।" en="We couldn't reach the app.">
-          <button className="secondary" onClick={connect}>🔄 फिर से जोड़ें</button>
+        <Notice icon="📶" text={t.down}>
+          <button className="secondary" onClick={connect}>🔄 {t.reconnect}</button>
         </Notice>
       )}
 
@@ -110,10 +124,9 @@ export default function ReadScreen() {
       ) : (
         <Notice
           icon="🔒"
-          hi="माता-पिता के लिए: बच्चे की आवाज़ शब्द पहचानने के लिए Sarvam को भेजी जाएगी। यह ऐप आवाज़ सेव नहीं करता।"
-          en="For parents: your child's voice will be sent to Sarvam to recognise the words. This app does not save the recording."
+          text={t.consent}
         >
-          <button className="secondary" onClick={agree}>✅ मैं सहमत हूँ · I agree</button>
+          <button className="secondary" onClick={agree}>✅ {t.agree}</button>
         </Notice>
       )}
     </main>

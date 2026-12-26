@@ -28,7 +28,12 @@ main {
   gap: 16px;
 }
 
+header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
 h1 { font-size: 22px; margin: 0; }
+
+.languages { display: flex; gap: 4px; }
+.languages button { padding: 0 12px; font-size: 15px; color: var(--ink); background: transparent; }
+.languages button[aria-pressed="true"] { background: #fdebc8; text-decoration: underline; text-underline-offset: 4px; }
 
 .card {
   background: #fff;
@@ -71,8 +76,7 @@ h1 { font-size: 22px; margin: 0; }
   background: #fdebc8;
 }
 .notice-icon { font-size: 28px; line-height: 1.2; }
-.notice-hi { font-size: 18px; line-height: 1.5; }
-.notice-en { font-size: 14px; line-height: 1.4; margin-top: 4px; color: #55483c; }
+.notice-text { font-size: 18px; line-height: 1.5; }
 
 button {
   font: inherit;
