@@ -2,7 +2,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { createApp } from "../src/app.js";
+import { createApp } from "../src/createApp.js";
 import { createDailyLimit } from "../src/lib/dailyLimit.js";
 import { SarvamError, transcribe } from "../src/sarvam/stt.js";
 

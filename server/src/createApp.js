@@ -5,8 +5,8 @@ import { readRouter } from "./routes/read.js";
 import { SarvamError } from "./sarvam/stt.js";
 
 // `transcribe` is passed in so tests can use a saved reply instead of calling Sarvam.
-export function createApp({ transcribe, takeCall, clientOrigin }) {
-  const app = express();
+export function createApp({ express: expressFactory = express, transcribe, takeCall, clientOrigin }) {
+  const app = expressFactory();
   app.set("trust proxy", 1); // Render sits in front, so read the real visitor IP
   app.use(cors({ origin: clientOrigin || false }));
 
