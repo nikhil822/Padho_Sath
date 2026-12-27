@@ -8,12 +8,14 @@
   "scripts": {
     "dev": "node --watch --env-file=.env src/index.js",
     "start": "node src/index.js",
+    "stats": "node --env-file=.env src/stats.js",
     "test": "node --test"
   },
   "dependencies": {
     "cors": "^2.8.6",
     "express": "^5.3.0",
     "express-rate-limit": "^8.7.6",
-    "multer": "^2.5.0"
+    "multer": "^2.5.0",
+    "pg": "^8.23.1"
   }
 }

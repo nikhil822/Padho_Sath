@@ -1,31 +1,16 @@
-import { useCallback, useEffect, useState } from "react";
-import { sendReading, waitForServer } from "../api.js";
+import { useEffect, useState } from "react";
+import { getPage, sendReading } from "../api.js";
 import { useRecorder } from "../useRecorder.js";
-import { sentence } from "../sentence.js";
-import { STRINGS } from "../strings.js";
-import LanguageSwitch from "../components/LanguageSwitch.jsx";
+import ErrorNotice from "../components/ErrorNotice.jsx";
 import Notice from "../components/Notice.jsx";
 import WordResults from "../components/WordResults.jsx";
-
-const CONSENT_KEY = "padhosath-audio-consent";
-
-const LANGUAGE_KEY = "padhosath-language";
-
-const ERROR_ICONS = {
-  mic_denied: "🎤",
-  mic_missing: "🎤",
-  mic_failed: "🎤",
-  network: "📶",
-  too_many_requests: "⏳",
-  daily_limit: "🌙",
-};
 
 function ResultNotices({ result, t }) {
   if (result.uncertain) {
     return <Notice icon="👂" text={result.reason === "no_speech" ? t.noSpeech : t.unclear} />;
   }
   const wordsWith = (outcome) =>
-    result.words.filter((w) => w.outcome === outcome).map((w) => w.word.replace(/[।?!.,]/g, "")).join(", ");
+    result.words.filter((w) => w.outcome === outcome).map((w) => w.word.replace(/[।॥?!.,“”"]/g, "")).join(", ");
   const mismatch = wordsWith("mismatch");
   const missed = wordsWith("missed");
   if (!mismatch && !missed) return <Notice icon="🌟" text={t.wellRead} />;
@@ -37,33 +22,31 @@ function ResultNotices({ result, t }) {
   );
 }
 
-export default function ReadScreen() {
-  const [lang, setLang] = useState(() => (localStorage.getItem(LANGUAGE_KEY) === "en" ? "en" : "hi"));
-  const t = STRINGS[lang];
-  const [server, setServer] = useState("checking"); // checking | waking | ready | down
-  const [agreed, setAgreed] = useState(() => localStorage.getItem(CONSENT_KEY) === "yes");
+export default function ReadScreen({ t, ready, pageId, onFinish }) {
+  const [sentences, setSentences] = useState(null);
+  const [index, setIndex] = useState(0);
   const [sending, setSending] = useState(false);
   const [result, setResult] = useState(null);
   const [error, setError] = useState(null);
 
-  // Tells screen readers and the browser's translator which language the page is in.
   useEffect(() => {
-    document.documentElement.lang = lang;
-    localStorage.setItem(LANGUAGE_KEY, lang);
-  }, [lang]);
+    if (!ready) return;
+    let current = true;
+    getPage(pageId).then(
+      (page) => {
+        if (!current) return;
+        setSentences(page.sentences);
+        // Carry on from the first sentence that hasn't been read.
+        setIndex(Math.max(0, page.sentences.findIndex((s) => !s.read)));
+      },
+      (err) => current && setError(err.message)
+    );
+    return () => {
+      current = false;
+    };
+  }, [ready, pageId]);
 
-  const connect = useCallback(async () => {
-    setServer("checking");
-    // Only mention waking up if the server is slow to answer.
-    const slow = setTimeout(() => setServer("waking"), 1500);
-    const ok = await waitForServer();
-    clearTimeout(slow);
-    setServer(ok ? "ready" : "down");
-  }, []);
-
-  useEffect(() => {
-    connect();
-  }, [connect]);
+  const sentence = sentences?.[index];
 
   const recorder = useRecorder({
     onError: setError,
@@ -79,18 +62,26 @@ export default function ReadScreen() {
     },
   });
 
+  if (!sentence) return error ? <ErrorNotice code={error} t={t} /> : <Notice icon="📖" text={t.opening} />;
+
   const recording = recorder.status === "recording";
+  const busy = sending || recorder.status !== "idle";
+  const last = index === sentences.length - 1;
+
+  function clear() {
+    setResult(null);
+    setError(null);
+  }
 
   function toggle() {
     if (recording) return recorder.stop();
-    setResult(null);
-    setError(null);
+    clear();
     recorder.start();
   }
 
-  function agree() {
-    localStorage.setItem(CONSENT_KEY, "yes");
-    setAgreed(true);
+  function move(step) {
+    clear();
+    setIndex(index + step);
   }
 
   let buttonText = t.start;
@@ -99,11 +90,14 @@ export default function ReadScreen() {
   else if (result || error) buttonText = t.again;
 
   return (
-    <main>
-      <header>
-        <h1 translate="no">📖 PadhoSath</h1>
-        <LanguageSwitch lang={lang} onChange={setLang} label={t.chooseLanguage} />
-      </header>
+    <div className="stack">
+      <nav className="steps" aria-label={t.sentence}>
+        <button onClick={() => move(-1)} disabled={busy || index === 0} aria-label={t.previous}>◀</button>
+        <span>{index + 1} / {sentences.length}</span>
+        <button onClick={() => (last ? onFinish() : move(1))} disabled={busy} aria-label={last ? t.finish : t.next}>
+          {last ? "🏁" : "▶"}
+        </button>
+      </nav>
 
       <section className="card" aria-live="polite">
         {result && !result.uncertain ? (
@@ -114,33 +108,23 @@ export default function ReadScreen() {
       </section>
 
       {result && <ResultNotices result={result} t={t} />}
-      {error && <Notice icon={ERROR_ICONS[error] ?? "🔄"} text={t.errors[error] ?? t.errors.other} />}
-      {server === "waking" && (
-        <Notice icon="🌅" text={t.waking} />
-      )}
-      {server === "down" && (
-        <Notice icon="📶" text={t.down}>
-          <button className="secondary" onClick={connect}>🔄 {t.reconnect}</button>
-        </Notice>
-      )}
+      {error && <ErrorNotice code={error} t={t} />}
 
-      {agreed ? (
+      <div className="actions">
+        {result && !result.uncertain && (
+          <button className="secondary" onClick={() => (last ? onFinish() : move(1))} disabled={busy}>
+            {last ? `🏁 ${t.finish}` : `▶ ${t.next}`}
+          </button>
+        )}
         <button
-          className={`record ${recording ? "recording" : ""}`}
+          className={`primary ${recording ? "recording" : ""}`}
           onClick={toggle}
-          disabled={server !== "ready" || sending || recorder.status === "starting"}
+          disabled={!ready || sending || recorder.status === "starting"}
         >
           <span aria-hidden="true">{recording ? "⏹" : sending ? "⏳" : "🎤"}</span>
           {buttonText}
         </button>
-      ) : (
-        <Notice
-          icon="🔒"
-          text={t.consent}
-        >
-          <button className="secondary" onClick={agree}>✅ {t.agree}</button>
-        </Notice>
-      )}
-    </main>
+      </div>
+    </div>
   );
 }
