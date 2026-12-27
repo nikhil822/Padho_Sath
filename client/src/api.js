@@ -82,3 +82,8 @@ export function sendReading(sentenceId, audio) {
   form.append("audio", audio, "reading");
   return request("/read", { form, timeout: 45_000 });
 }
+
+export const getCoaching = (attemptId) => request("/coach", { json: { attemptId }, timeout: 45_000 });
+
+// Only for our own numbers, so a failure is ignored.
+export const markPlayed = (attemptId) => request(`/attempts/${attemptId}/played`, { json: {} }).catch(() => {});

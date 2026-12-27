@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { addPage } from "../api.js";
 import ErrorNotice from "../components/ErrorNotice.jsx";
+import PlayButton from "../components/PlayButton.jsx";
 
 export default function CheckTextScreen({ t, child, ready, text, photoHash, onSaved }) {
   const [draft, setDraft] = useState(text);
@@ -20,7 +21,10 @@ export default function CheckTextScreen({ t, child, ready, text, photoHash, onSa
 
   return (
     <div className="stack">
-      <h2>🔍 {t.checkText}</h2>
+      <div className="title-row">
+        <h2>🔍 {t.checkText}</h2>
+        <PlayButton src="/voice/checkText.mp3" label={t.listen} />
+      </div>
       <p className="hint">{t.checkTextHint}</p>
       <textarea
         aria-label={t.checkText}

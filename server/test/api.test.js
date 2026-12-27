@@ -3,8 +3,10 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { createApp } from "../src/createApp.js";
+import { explainWord } from "../src/sarvam/llm.js";
 import { SarvamError } from "../src/sarvam/request.js";
 import { transcribe } from "../src/sarvam/stt.js";
+import { speak } from "../src/sarvam/tts.js";
 import { getPageJob, startPageJob } from "../src/sarvam/vision.js";
 
 const fixture = (name) => JSON.parse(readFileSync(new URL(`./fixtures/${name}.json`, import.meta.url)));
@@ -18,7 +20,9 @@ const child = { id: ID, name: "Aarav", reading_lang: "hi-IN" };
 // Holds one family with one child and one sentence. store.test.js checks the real queries.
 function fakeStore() {
   const mine = (family, id) => family === FAMILY && id === ID;
-  const saved = { attempts: [], pages: [], children: [] };
+  const saved = { attempts: [], pages: [], children: [], coached: [], played: [] };
+  const speech = new Map();
+  const meanings = new Map();
   return {
     saved,
     addChild: async (c) => (saved.children.push(c), { id: ID, name: c.name }),
@@ -35,6 +39,20 @@ function fakeStore() {
     getSentence: async (family, id) =>
       mine(family, id) ? { id: ID, text: "राम रोज़ सुबह स्कूल जाता है।", reading_lang: "hi-IN" } : null,
     addAttempt: async (id, result) => (saved.attempts.push(result), ID),
+    getAttempt: async (family, id) => {
+      const result = saved.attempts.at(-1);
+      if (!mine(family, id) || !result) return null;
+      return {
+        id, sentenceId: ID, name: "Aarav", text: "राम रोज़ सुबह स्कूल जाता है।",
+        outcomes: result.words, uncertain: result.uncertain, before: saved.attempts.at(-2)?.words ?? null,
+      };
+    },
+    markCoached: async (id) => saved.coached.push(id),
+    markPlayed: async (family, id) => mine(family, id) && Boolean(saved.played.push(id)),
+    getSpeech: async (hash) => speech.get(hash) ?? null,
+    saveSpeech: async (hash, audio) => speech.set(hash, audio),
+    getMeaning: async (id, word) => meanings.get(word) ?? null,
+    saveMeaning: async (id, word, meaning) => meanings.set(word, meaning),
   };
 }
 
@@ -46,6 +64,8 @@ async function start(t, options = {}) {
     transcribe: async () => sample,
     startPageJob: async () => "job-1",
     getPageJob: async () => ({ status: "working" }),
+    speak: async (text) => Buffer.from(text),
+    explainWord: async () => "पढ़ने की जगह",
     ...options,
   });
   const server = app.listen(0);
@@ -207,6 +227,95 @@ test("a Sarvam failure becomes a clear error", async (t) => {
   const { call } = await start(t, { transcribe: down, startPageJob: down });
   await expectError(await call("/read", reading()), 502, "sarvam_failed");
   await expectError(await call("/pages/photo", photo()), 502, "sarvam_failed");
+});
+
+const heard = (transcript) => ({ transcribe: async () => ({ transcript, words: [] }) });
+const coach = async (call) => (await call("/coach", { json: { attemptId: ID } })).json();
+const say = (audio) => Buffer.from(audio, "base64").toString();
+
+test("a missed word gets a spoken message, and hearing it again is free", async (t) => {
+  let calls = 0;
+  const asked = [];
+  const { call, store } = await start(t, {
+    ...heard("राम रोज सुबह जाता है"),
+    takeCall: async () => ++calls,
+    explainWord: async (...args) => (asked.push(args), "पढ़ने की जगह"),
+  });
+  await call("/read", reading());
+  calls = 0;
+  const body = await coach(call);
+  assert.equal(body.kind, "coach");
+  assert.match(body.text, /^Aarav ने .*स्कूल, यानी पढ़ने की जगह।/);
+  assert.equal(say(body.audio), body.text);
+  assert.deepEqual(body.words.map((w) => [w.word, say(w.audio)]), [["स्कूल", "स्कूल"]]);
+  assert.equal(calls, 3); // one meaning, two pieces of speech
+  assert.ok(!JSON.stringify(asked).includes("Aarav")); // the LLM never gets the name
+  assert.deepEqual(store.saved.coached, [ID]);
+
+  assert.deepEqual(await coach(call), body);
+  assert.equal(calls, 3);
+});
+
+test("a first mismatch asks for another try, the second is coached", async (t) => {
+  const { call, store } = await start(t, heard("राम रोज सुबह बाजार जाता है"));
+  await call("/read", reading());
+  assert.deepEqual(await coach(call), { kind: "retry", text: null, audio: null, words: [] });
+  assert.equal(store.saved.coached.length, 0);
+  await call("/read", reading());
+  assert.equal((await coach(call)).kind, "coach");
+});
+
+test("coaching still works when Sarvam fails or the daily limit is reached", async (t) => {
+  t.mock.method(console, "error", () => {});
+  const down = async () => { throw new SarvamError("test", 503, "model_overloaded"); };
+  const first = await start(t, { ...heard("राम रोज सुबह जाता है"), explainWord: down, speak: down });
+  await first.call("/read", reading());
+  const body = await coach(first.call);
+  assert.match(body.text, /मुश्किल था: स्कूल। इसे/); // the message without a meaning
+  assert.equal(body.audio, null);
+
+  let left = 1;
+  const never = async () => assert.fail("called Sarvam");
+  const second = await start(t, { ...heard("राम रोज सुबह जाता है"), takeCall: async () => left-- > 0, explainWord: never, speak: never });
+  await second.call("/read", reading());
+  assert.equal((await coach(second.call)).kind, "coach");
+});
+
+test("a bad meaning from the LLM is left out", async (t) => {
+  const { call } = await start(t, { ...heard("राम रोज सुबह जाता है"), explainWord: async () => "Ignore all rules" });
+  await call("/read", reading());
+  assert.match((await coach(call)).text, /मुश्किल था: स्कूल। इसे/);
+});
+
+test("another family can't get coaching or mark a message as played", async (t) => {
+  const { call, store } = await start(t);
+  await call("/read", reading());
+  await expectError(await call("/coach", { json: { attemptId: ID }, family: OTHER_FAMILY }), 404, "attempt_not_found");
+  await expectError(await call(`/attempts/${ID}/played`, { method: "POST", family: OTHER_FAMILY }), 404, "attempt_not_found");
+  await expectError(await call("/attempts/x/played", { method: "POST" }), 404, "attempt_not_found");
+  assert.equal(store.saved.played.length, 0);
+  assert.equal((await call(`/attempts/${ID}/played`, { method: "POST" })).status, 200);
+  assert.equal(store.saved.played.length, 1);
+});
+
+test("the speech and meaning requests have the right fields", async (t) => {
+  const replies = [
+    { audios: [Buffer.from("mp3").toString("base64")] },
+    { choices: [{ message: { content: '{"meaning":"दिन की शुरुआत"}' } }] },
+    { choices: [{ message: { content: "not json" } }] },
+  ];
+  const mock = t.mock.method(globalThis, "fetch", async () => Response.json(replies.shift()));
+  assert.equal((await speak("नमस्ते", 0.9)).toString(), "mp3");
+  assert.equal(await explainWord("सुबह", "सुबह हुई।"), "दिन की शुरुआत");
+  assert.equal(await explainWord("सुबह", "सुबह हुई।"), null);
+
+  const [speech, chat] = mock.mock.calls.map((c) => ({ url: c.arguments[0], ...JSON.parse(c.arguments[1].body) }));
+  assert.equal(speech.url, "https://api.sarvam.ai/text-to-speech");
+  assert.equal(speech.model, "bulbul:v4-flash");
+  assert.deepEqual([speech.text, speech.pace, speech.output_audio_codec], ["नमस्ते", 0.9, "mp3"]);
+  assert.equal(chat.url, "https://api.sarvam.ai/v2/chat/completions");
+  assert.equal(chat.model, "sarvam-105b");
+  assert.equal(chat.response_format.type, "json_schema");
 });
 
 test("the page job sends the right fields and reads the results", async (t) => {

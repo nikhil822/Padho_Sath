@@ -9,6 +9,7 @@ dist/
 *.webm
 *.m4a
 *.mp3
+!client/public/voice/*.mp3
 *.wav
 docs/
 CLAUDE.md

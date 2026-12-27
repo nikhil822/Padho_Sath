@@ -40,7 +40,24 @@ create table if not exists attempts (
   message_played_at timestamptz,
   created_at timestamptz not null default now()
 );
+-- True once a parent message was made for this attempt.
+alter table attempts add column if not exists coached boolean not null default false;
 create index if not exists attempts_sentence on attempts (sentence_id, created_at);
+
+-- Speech we have already paid for. The hash covers text, language, voice and speed.
+create table if not exists tts_cache (
+  hash text primary key,
+  audio bytea not null,
+  created_at timestamptz not null default now()
+);
+
+-- A simple meaning for a word, as it is used in one sentence.
+create table if not exists word_meanings (
+  sentence_id uuid not null references sentences (id) on delete cascade,
+  word text not null,
+  meaning text not null,
+  primary key (sentence_id, word)
+);
 
 create table if not exists daily_usage (
   day date primary key, -- India time

@@ -2,13 +2,14 @@ import express from "express";
 import cors from "cors";
 import multer from "multer";
 import { childrenRouter } from "./routes/children.js";
+import { attemptsRouter, coachRouter } from "./routes/coach.js";
 import { pagesRouter } from "./routes/pages.js";
 import { readRouter } from "./routes/read.js";
 import { fail, perIp, requireFamily } from "./routes/shared.js";
 import { SarvamError } from "./sarvam/request.js";
 
 // The database and Sarvam calls are passed in, so tests can replace them.
-// deps: { store, takeCall, transcribe, startPageJob, getPageJob }
+// deps: { store, takeCall, transcribe, startPageJob, getPageJob, speak, explainWord }
 export function createApp({ express: expressFactory = express, clientOrigin, ...deps }) {
   const app = expressFactory();
   app.set("trust proxy", 1); // Render sits in front, so read the real visitor IP
@@ -19,6 +20,8 @@ export function createApp({ express: expressFactory = express, clientOrigin, ...
   app.use("/api/children", childrenRouter(deps));
   app.use("/api/pages", pagesRouter(deps));
   app.use("/api/read", readRouter(deps));
+  app.use("/api/coach", coachRouter(deps));
+  app.use("/api/attempts", attemptsRouter(deps));
 
   // Express needs all four arguments to treat this as the error handler.
   app.use((err, req, res, next) => {

@@ -10,7 +10,7 @@ export async function startPageJob({ photo, mimeType, language }) {
   const form = new FormData();
   form.append("file", new Blob([photo], { type: mimeType }), `page.${mimeType.split("/")[1]}`);
   form.append("language", language);
-  const { job_id: jobId } = await sarvam("parse", `${JOBS}/parse`, { body: form, timeout: 60_000 });
+  const { job_id: jobId } = await sarvam("parse", `${JOBS}/parse`, { form, timeout: 60_000 });
   return jobId;
 }
 

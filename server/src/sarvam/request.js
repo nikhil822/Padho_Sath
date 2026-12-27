@@ -6,22 +6,25 @@ export class SarvamError extends Error {
   }
 }
 
-// Sends one request to Sarvam and returns the JSON. `name` is only used in error messages.
-export async function sarvam(name, path, { body, timeout = 30_000 } = {}) {
+// Sends one request to Sarvam, as a form or as JSON, and returns the reply. `name` is only used in error messages.
+export async function sarvam(name, path, { form, json, timeout = 30_000 } = {}) {
   let res;
-  let json;
+  let reply;
   try {
     res = await fetch(`https://api.sarvam.ai${path}`, {
-      method: body ? "POST" : "GET",
-      headers: { "api-subscription-key": process.env.SARVAM_API_KEY },
-      body,
+      method: form || json ? "POST" : "GET",
+      headers: {
+        "api-subscription-key": process.env.SARVAM_API_KEY,
+        ...(json && { "content-type": "application/json" }),
+      },
+      body: json ? JSON.stringify(json) : form,
       signal: AbortSignal.timeout(timeout),
     });
-    json = await res.json();
+    reply = await res.json();
   } catch (err) {
     throw new SarvamError(name, res?.status ?? 0, err.name);
   }
   // Speech errors put the code in `error.code`, Document AI in `code`.
-  if (!res.ok) throw new SarvamError(name, res.status, json?.error?.code ?? json?.code ?? "unknown");
-  return json;
+  if (!res.ok) throw new SarvamError(name, res.status, reply?.error?.code ?? reply?.code ?? "unknown");
+  return reply;
 }

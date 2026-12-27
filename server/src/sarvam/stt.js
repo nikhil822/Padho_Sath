@@ -16,7 +16,7 @@ export async function transcribe({ audio, mimeType, language }) {
   form.append("language_code", language);
   // Never send `keyterms`: it could push the model towards the right answer.
 
-  const reply = await sarvam("speech-to-text", "/speech-to-text", { body: form });
+  const reply = await sarvam("speech-to-text", "/speech-to-text", { form });
   if (typeof reply?.transcript !== "string") throw new SarvamError("speech-to-text", 0, "unexpected_response");
   return { transcript: reply.transcript, words: reply.words ?? [] };
 }

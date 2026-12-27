@@ -6,6 +6,12 @@ export const LANGUAGES = [
 
 export const STRINGS = {
   hi: {
+    listen: "सुनें",
+    preparing: "माता-पिता के लिए संदेश तैयार हो रहा है…",
+    retry: "चलो, यह वाक्य एक बार और पढ़ते हैं।",
+    practiseTogether: "इस वाक्य को बच्चे के साथ मिलकर बोलिए, फिर उसे दोबारा पढ़ने दीजिए।",
+    consentName: "संदेश में बच्चे का नाम बोलने के लिए, नाम भी Sarvam को भेजा जाएगा।",
+    consentHow: "अगर आप सहमत हैं, तो बच्चे का नाम लिखकर नीचे वाला बड़ा बटन दबाइए।",
     chooseLanguage: "ऐप की भाषा",
     start: "पढ़ना शुरू करें",
     stop: "पढ़ लिया",
@@ -13,7 +19,6 @@ export const STRINGS = {
     again: "फिर से पढ़ें",
     wellRead: "बहुत बढ़िया पढ़ा!",
     tryAgain: "चलो, फिर से पढ़ें:",
-    practise: "इस शब्द का अभ्यास करें:",
     unclear: "ठीक से सुनाई नहीं दिया। चलो, एक बार फिर पढ़ें।",
     noSpeech: "आवाज़ सुनाई नहीं दी। थोड़ा पास आकर फिर से पढ़ें।",
     waking: "ऐप जाग रहा है… एक मिनट लग सकता है।",
@@ -63,6 +68,12 @@ export const STRINGS = {
     },
   },
   en: {
+    listen: "Listen",
+    preparing: "Getting a message ready for the parent…",
+    retry: "Let's read this sentence once more.",
+    practiseTogether: "Say this sentence together with your child, then let them read it again.",
+    consentName: "Your child's name will also be sent to Sarvam, so the messages can say it aloud.",
+    consentHow: "If you agree, write your child's name and press the big button below.",
     chooseLanguage: "App language",
     start: "Start reading",
     stop: "I've finished",
@@ -70,7 +81,6 @@ export const STRINGS = {
     again: "Read again",
     wellRead: "Lovely reading!",
     tryAgain: "Let's try again:",
-    practise: "Let's practise:",
     unclear: "We couldn't hear that clearly. Let's read it once more.",
     noSpeech: "We didn't hear anything. Come a little closer and read again.",
     waking: "The app is waking up. This can take a minute.",

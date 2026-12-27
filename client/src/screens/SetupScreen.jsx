@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { addChild } from "../api.js";
 import ErrorNotice from "../components/ErrorNotice.jsx";
-import Notice from "../components/Notice.jsx";
+import PlayButton from "../components/PlayButton.jsx";
 
 export default function SetupScreen({ t, lang, ready, onDone }) {
   const [name, setName] = useState("");
@@ -27,12 +27,15 @@ export default function SetupScreen({ t, lang, ready, onDone }) {
         <input value={name} onChange={(e) => setName(e.target.value)} maxLength={40} autoComplete="off" />
         <small>{t.childNameHint}</small>
       </label>
-      <Notice icon="🔒" text={t.consentIntro}>
+      <section className="coach">
+        <PlayButton src="/voice/consent.mp3" label={t.listen} />
+        <p>🔒 {t.consentIntro}</p>
         <ul className="consent">
           <li>🎤 {t.consentVoice}</li>
           <li>📷 {t.consentPhoto}</li>
+          <li>🧒 {t.consentName}</li>
         </ul>
-      </Notice>
+      </section>
       {error && <ErrorNotice code={error} t={t} />}
       <button className="primary" disabled={!ready || saving || !name.trim()}>✅ {t.agreeAndStart}</button>
     </form>

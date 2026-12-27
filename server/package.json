@@ -8,6 +8,7 @@
   "scripts": {
     "dev": "node --watch --env-file=.env src/index.js",
     "start": "node src/index.js",
+    "clips": "node --env-file=.env scripts/makeClips.js",
     "stats": "node --env-file=.env src/stats.js",
     "test": "node --test"
   },

@@ -1,7 +1,9 @@
 import express from "express";
 import { createApp } from "./createApp.js";
 import { connect } from "./db/connect.js";
+import { explainWord } from "./sarvam/llm.js";
 import { transcribe } from "./sarvam/stt.js";
+import { speak } from "./sarvam/tts.js";
 import { getPageJob, startPageJob } from "./sarvam/vision.js";
 
 const { CLIENT_ORIGIN, DAILY_CALL_LIMIT, DATABASE_URL, PORT } = process.env;
@@ -16,7 +18,7 @@ for (const name of ["SARVAM_API_KEY", "DATABASE_URL"]) {
 const { store } = connect(DATABASE_URL);
 await store.setUp();
 
-const dailyLimit = Number(DAILY_CALL_LIMIT) || 300;
+const dailyLimit = Number(DAILY_CALL_LIMIT) || 600;
 const app = createApp({
   express,
   store,
@@ -24,6 +26,8 @@ const app = createApp({
   transcribe,
   startPageJob,
   getPageJob,
+  speak,
+  explainWord,
   clientOrigin: CLIENT_ORIGIN,
 });
 

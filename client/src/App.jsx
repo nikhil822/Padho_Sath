@@ -86,9 +86,9 @@ export default function App() {
         )}
         <LanguageSwitch lang={lang} onChange={setLang} label={t.chooseLanguage} />
       </header>
-      {server === "waking" && <Notice icon="🌅" text={t.waking} />}
+      {server === "waking" && <Notice icon="🌅" text={t.waking} voice="waking" listen={t.listen} />}
       {server === "down" && (
-        <Notice icon="📶" text={t.down}>
+        <Notice icon="📶" text={t.down} voice="down" listen={t.listen}>
           <button className="secondary" onClick={connect}>🔄 {t.reconnect}</button>
         </Notice>
       )}

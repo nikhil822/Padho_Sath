@@ -1,24 +1,38 @@
-import { useEffect, useState } from "react";
-import { getPage, sendReading } from "../api.js";
+import { useEffect, useRef, useState } from "react";
+import { getCoaching, getPage, sendReading } from "../api.js";
 import { useRecorder } from "../useRecorder.js";
+import CoachCard from "../components/CoachCard.jsx";
 import ErrorNotice from "../components/ErrorNotice.jsx";
 import Notice from "../components/Notice.jsx";
 import WordResults from "../components/WordResults.jsx";
 
-function ResultNotices({ result, t }) {
+const LOADING = "loading";
+
+// coaching: null | "loading" | "failed" | the reply from /api/coach
+function ResultNotices({ result, coaching, t }) {
   if (result.uncertain) {
-    return <Notice icon="👂" text={result.reason === "no_speech" ? t.noSpeech : t.unclear} />;
+    const voice = result.reason === "no_speech" ? "noSpeech" : "unclear";
+    return <Notice icon="👂" text={t[voice]} voice={voice} listen={t.listen} />;
   }
-  const wordsWith = (outcome) =>
-    result.words.filter((w) => w.outcome === outcome).map((w) => w.word.replace(/[।॥?!.,“”"]/g, "")).join(", ");
-  const mismatch = wordsWith("mismatch");
-  const missed = wordsWith("missed");
-  if (!mismatch && !missed) return <Notice icon="🌟" text={t.wellRead} />;
+  if (coaching === LOADING) return <Notice icon="⏳" text={t.preparing} />;
+  if (coaching?.kind === "praise" || coaching?.kind === "coach") {
+    return <CoachCard coaching={coaching} attemptId={result.attemptId} t={t} />;
+  }
+
+  // Either a first mismatch, or coaching couldn't be loaded.
+  const words = result.words
+    .filter((w) => w.outcome === "mismatch" || w.outcome === "missed")
+    .map((w) => w.word.replace(/[।॥?!.,“”"]/g, ""))
+    .join(", ");
+  if (!words) return <Notice icon="🌟" text={t.wellRead} />;
+  const missed = result.words.some((w) => w.outcome === "missed");
   return (
-    <>
-      {mismatch && <Notice icon="💪" text={<>{t.tryAgain} <span lang="hi" translate="no">{mismatch}</span></>} />}
-      {missed && <Notice icon="🗣️" text={<>{t.practise} <span lang="hi" translate="no">{missed}</span></>} />}
-    </>
+    <Notice
+      icon="💪"
+      text={<>{t.tryAgain} <span lang="hi" translate="no">{words}</span></>}
+      voice={missed ? "practiseTogether" : "retry"}
+      listen={t.listen}
+    />
   );
 }
 
@@ -27,7 +41,9 @@ export default function ReadScreen({ t, ready, pageId, onFinish }) {
   const [index, setIndex] = useState(0);
   const [sending, setSending] = useState(false);
   const [result, setResult] = useState(null);
+  const [coaching, setCoaching] = useState(null);
   const [error, setError] = useState(null);
+  const latest = useRef(null); // the attempt on screen, so late coaching can be ignored
 
   useEffect(() => {
     if (!ready) return;
@@ -53,7 +69,9 @@ export default function ReadScreen({ t, ready, pageId, onFinish }) {
     onDone: async (audio) => {
       setSending(true);
       try {
-        setResult(await sendReading(sentence.id, audio));
+        const reading = await sendReading(sentence.id, audio);
+        setResult(reading);
+        if (!reading.uncertain) coach(reading.attemptId);
       } catch (err) {
         setError(err.message);
       } finally {
@@ -62,6 +80,14 @@ export default function ReadScreen({ t, ready, pageId, onFinish }) {
     },
   });
 
+  // Ready before the parent taps play.
+  async function coach(attemptId) {
+    latest.current = attemptId;
+    setCoaching(LOADING);
+    const reply = await getCoaching(attemptId).catch(() => "failed");
+    if (latest.current === attemptId) setCoaching(reply);
+  }
+
   if (!sentence) return error ? <ErrorNotice code={error} t={t} /> : <Notice icon="📖" text={t.opening} />;
 
   const recording = recorder.status === "recording";
@@ -69,7 +95,9 @@ export default function ReadScreen({ t, ready, pageId, onFinish }) {
   const last = index === sentences.length - 1;
 
   function clear() {
+    latest.current = null;
     setResult(null);
+    setCoaching(null);
     setError(null);
   }
 
@@ -107,7 +135,7 @@ export default function ReadScreen({ t, ready, pageId, onFinish }) {
         )}
       </section>
 
-      {result && <ResultNotices result={result} t={t} />}
+      {result && <ResultNotices result={result} coaching={coaching} t={t} />}
       {error && <ErrorNotice code={error} t={t} />}
 
       <div className="actions">

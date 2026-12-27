@@ -16,9 +16,9 @@ Many children practise reading at home with a parent who can't read the book the
 |---|---|
 | Read a Hindi sentence aloud and see how each word went | Working |
 | App in Hindi or English | Working |
-| Add a page by taking a photo of a schoolbook | Built, being tested on phones |
-| Save pages and progress | Built, being tested on phones |
-| Spoken coaching for the parent | Planned |
+| Add a page by taking a photo of a schoolbook | Working |
+| Save pages and progress | Working |
+| Spoken coaching for the parent, in Hindi | Built, being tested on phones |
 | Retelling the page, and word reviews after 1, 3 and 7 days | Planned |
 
 ## How a reading works
@@ -36,12 +36,22 @@ Many children practise reading at home with a parent who can't read the book the
 
 Fixed, tested rules decide the outcome, never an AI language model. We also never tell Saaras which words to expect, because that could hide real mistakes.
 
+## How the parent is coached
+
+1. Fixed rules pick at most two words. A missed word is coached straight away. A possible mismatch gets another try first, because speech recognition can be mistaken.
+2. Sarvam 105B suggests a simple meaning for the word. Our code checks it, and leaves it out if it is too long, not in Hindi or unkind.
+3. A fixed sentence says what to do: say the word together, then read the line again.
+4. Bulbul speaks it. The parent presses one big play button, and can also hear the word on its own.
+
+An unclear reading is never coached. If 105B or Bulbul fails, the parent still gets a recorded message.
+
 ## Architecture
 
 ```
 Phone browser (React)  ->  Express server  ->  Sarvam Document AI (page photo to text)
   takes page photo           checks limits  ->  Sarvam Saaras v4 (speech to text)
-  records audio              compares words
+  records audio              compares words ->  Sarvam 105B (word meaning)
+  plays the message    <-    coaches parent ->  Sarvam Bulbul v4 Flash (speech)
   shows word results   <-    saves outcomes ->  Neon Postgres
 ```
 
@@ -51,7 +61,7 @@ Phone browser (React)  ->  Express server  ->  Sarvam Document AI (page photo to
 | `server/src/routes/` | API routes |
 | `server/src/sarvam/` | The only code that calls Sarvam |
 | `server/src/db/` | Tables and every database query |
-| `server/src/lib/` | Word comparison, outcomes and splitting a page into sentences |
+| `server/src/lib/` | Word comparison, outcomes, coaching rules and splitting a page into sentences |
 | `server/test/` | Tests, which never call Sarvam |
 
 ## Sarvam products used
@@ -60,8 +70,9 @@ Phone browser (React)  ->  Express server  ->  Sarvam Document AI (page photo to
 |---|---|---|
 | Saaras v4 (speech to text) | Hearing what the child read, word by word | In use |
 | Document AI | Reading text from a page photo | In use |
-| Bulbul v4 Flash (text to speech) | Speaking to the parent | Planned |
-| Sarvam 105B | Wording the coaching and checking the retelling | Planned |
+| Bulbul v4 Flash (text to speech) | Speaking to the parent | In use |
+| Sarvam 105B | A simple meaning for a hard word | In use |
+| Sarvam 105B | Checking the retelling | Planned |
 
 ## Privacy
 
@@ -69,6 +80,7 @@ Phone browser (React)  ->  Express server  ->  Sarvam Document AI (page photo to
 - Audio is held in memory, sent to Sarvam for recognition, then dropped. We never save it.
 - We don't save or log what the child said. We keep the page text, the outcome for each word, and a nickname.
 - Page photos are sent to Sarvam Document AI, whose docs list an 8-day retention window. We don't save the photo.
+- The child's nickname is sent to Bulbul so the message can say it. It is never sent to 105B.
 - There is no login. A random ID in the browser links a family to its pages, so clearing the browser loses access to them.
 
 ## Run it locally
@@ -94,7 +106,9 @@ Open http://localhost:5173. Browsers only allow the microphone on `localhost` or
 
 Run the tests with `npm test` in `server/`. They use no Sarvam credits. To include the database tests, set `TEST_DATABASE_URL` to an empty test database.
 
-`npm run stats` shows how often a word that needed work was correct on the next try.
+`npm run stats` shows how often a word that needed work was correct on the next try, and how often parents played the message.
+
+`npm run clips` records the app's fixed messages again. Run it after changing the voice in `server/src/sarvam/tts.js`. It costs about ₹3.
 
 ## Accuracy
 
@@ -106,5 +120,6 @@ Not measured yet. We will publish results from real readings here, including fal
 - Someone needs to check the text from a photo, which a parent who can't read may not be able to do.
 - Speech recognition can be mistaken, so the app asks for another try and never says "wrong".
 - A child who skips more than half a sentence is asked to read again, and isn't shown the missed words.
-- The consent message is text only for now, so a parent who can't read needs someone to read it to them.
+- Spoken messages are in Hindi only for now, even when the app is in English.
+- A word meaning can sometimes be poor. In a check of 28 words, about 2 were.
 - The free server sleeps when unused, so the first visit can take about a minute.

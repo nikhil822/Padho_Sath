@@ -111,6 +111,35 @@ button:disabled { opacity: 0.55; cursor: default; }
 .secondary { min-height: 56px; font-size: 18px; color: var(--brand); background: #fff; border: 2px solid var(--brand); }
 .notice .secondary { margin-top: 12px; }
 
+.notice { align-items: center; }
+.notice-body { flex: 1; }
+.play {
+  flex: none;
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  font-size: 30px;
+  line-height: 1;
+  color: #fff;
+  background: var(--brand);
+}
+.coach {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 16px;
+  border: 2px solid var(--brand);
+  border-radius: 16px;
+  background: #fff;
+  font-size: 18px;
+  line-height: 1.6;
+}
+.coach .play { width: 96px; height: 96px; font-size: 40px; }
+.coach-words { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.play-word { min-height: 56px; padding: 0 20px; font-size: 24px; color: var(--ink); background: #fdebc8; }
+.title-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+
 /* Main buttons stay in reach of the thumb. */
 .actions, .primary.sticky { position: sticky; bottom: 16px; margin-top: auto; }
 .actions { display: flex; gap: 8px; padding-top: 8px; background: var(--page); box-shadow: 0 16px 0 var(--page); }

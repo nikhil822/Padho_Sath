@@ -68,7 +68,7 @@ export default function PagesScreen({ t, child, ready, onOpenPage, onCheckText, 
         📄 {t.useSample}
       </button>
 
-      {busy === "photo" && <Notice icon="⏳" text={t.readingPhoto} />}
+      {busy === "photo" && <Notice icon="⏳" text={t.readingPhoto} voice="readingPhoto" listen={t.listen} />}
       {error && <ErrorNotice code={error} t={t} />}
 
       {pages?.length > 0 && (

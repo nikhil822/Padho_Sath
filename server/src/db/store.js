@@ -111,10 +111,58 @@ export function createStore(db) {
       return row.id;
     },
 
+    // Everything coaching needs: this attempt, and the last clear one for the same sentence today.
+    getAttempt: (familyId, attemptId) =>
+      first(
+        `select a.id, a.outcomes, a.uncertain, s.id as "sentenceId", s.text, c.name,
+                (select b.outcomes from attempts b
+                 where b.sentence_id = a.sentence_id and not b.uncertain
+                   and b.created_at < a.created_at
+                   and (b.created_at at time zone 'Asia/Kolkata')::date = (a.created_at at time zone 'Asia/Kolkata')::date
+                 order by b.created_at desc limit 1) as before
+         from attempts a
+         join sentences s on s.id = a.sentence_id
+         join pages p on p.id = s.page_id
+         join children c on c.id = p.child_id
+         where c.family_id = $1 and a.id = $2`,
+        [familyId, attemptId]
+      ),
+
+    // The caller has already checked the attempt with getAttempt.
+    markCoached: (attemptId) => db.query("update attempts set coached = true where id = $1", [attemptId]),
+
+    // Keeps the first time only. Returns false if the attempt isn't in this family.
+    async markPlayed(familyId, attemptId) {
+      const row = await first(
+        `update attempts a set message_played_at = coalesce(a.message_played_at, now())
+         from sentences s
+         join pages p on p.id = s.page_id
+         join children c on c.id = p.child_id
+         where s.id = a.sentence_id and c.family_id = $1 and a.id = $2
+         returning a.id`,
+        [familyId, attemptId]
+      );
+      return row !== null;
+    },
+
+    getSpeech: async (hash) => (await first("select audio from tts_cache where hash = $1", [hash]))?.audio ?? null,
+    saveSpeech: (hash, audio) =>
+      db.query("insert into tts_cache (hash, audio) values ($1, $2) on conflict do nothing", [hash, audio]),
+
+    getMeaning: async (sentenceId, word) =>
+      (await first("select meaning from word_meanings where sentence_id = $1 and word = $2", [sentenceId, word]))
+        ?.meaning ?? null,
+    saveMeaning: (sentenceId, word, meaning) =>
+      db.query(
+        "insert into word_meanings (sentence_id, word, meaning) values ($1, $2, $3) on conflict do nothing",
+        [sentenceId, word, meaning]
+      ),
+
     // For `npm run stats`: all families together, with no names.
     listAttempts: () =>
       rows(
-        `select sentence_id as "sentenceId", outcomes, uncertain,
+        `select sentence_id as "sentenceId", outcomes, uncertain, coached,
+                message_played_at is not null as played,
                 (created_at at time zone 'Asia/Kolkata')::date::text as day
          from attempts order by created_at`
       ),

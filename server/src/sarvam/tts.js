@@ -1,0 +1,17 @@
+// Text to speech with Bulbul v4 Flash.
+// Docs: https://docs.sarvam.ai/api-reference/text-to-speech/convert.md
+import { sarvam, SarvamError } from "./request.js";
+
+// To change the voice, edit this and run `npm run clips`.
+// Voices: https://docs.sarvam.ai/api/api-guides-tutorials/text-to-speech/voices.md
+export const VOICE = { language_code: "hi-IN", speaker: "aparna_hi_customer" };
+
+// pace: 1 is the voice's normal speed. Returns an MP3.
+export async function speak(text, pace) {
+  const reply = await sarvam("text-to-speech", "/text-to-speech", {
+    json: { model: "bulbul:v4-flash", ...VOICE, text, pace, output_audio_codec: "mp3" },
+    timeout: 20_000,
+  });
+  if (!reply?.audios?.[0]) throw new SarvamError("text-to-speech", 0, "unexpected_response");
+  return Buffer.from(reply.audios[0], "base64");
+}
