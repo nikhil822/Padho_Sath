@@ -1,0 +1,97 @@
+import { useCallback, useEffect, useState } from "react";
+import { waitForServer } from "./api.js";
+import { STRINGS } from "./strings.js";
+import { useHistory } from "./useHistory.js";
+import LanguageSwitch from "./components/LanguageSwitch.jsx";
+import Notice from "./components/Notice.jsx";
+import CheckTextScreen from "./screens/CheckTextScreen.jsx";
+import PagesScreen from "./screens/PagesScreen.jsx";
+import ReadScreen from "./screens/ReadScreen.jsx";
+import SetupScreen from "./screens/SetupScreen.jsx";
+
+const LANGUAGE_KEY = "padhosath-language";
+const CHILD_KEY = "padhosath-child";
+const HOME = { screen: "pages" };
+
+export default function App() {
+  const [lang, setLang] = useState(() => (localStorage.getItem(LANGUAGE_KEY) === "en" ? "en" : "hi"));
+  const [child, setChild] = useState(() => JSON.parse(localStorage.getItem(CHILD_KEY)));
+  const [server, setServer] = useState("checking"); // checking | waking | ready | down
+  const [view, open] = useHistory(HOME);
+  const t = STRINGS[lang];
+  const ready = server === "ready";
+
+  // Tells screen readers and the browser's translator which language the page is in.
+  useEffect(() => {
+    document.documentElement.lang = lang;
+    localStorage.setItem(LANGUAGE_KEY, lang);
+  }, [lang]);
+
+  const connect = useCallback(async () => {
+    setServer("checking");
+    // Only mention waking up if the server is slow to answer.
+    const slow = setTimeout(() => setServer("waking"), 1500);
+    const ok = await waitForServer();
+    clearTimeout(slow);
+    setServer(ok ? "ready" : "down");
+  }, []);
+
+  useEffect(() => {
+    connect();
+  }, [connect]);
+
+  function saveChild(next) {
+    if (next) localStorage.setItem(CHILD_KEY, JSON.stringify(next));
+    else localStorage.removeItem(CHILD_KEY);
+    setChild(next);
+    open(HOME, { replace: true });
+  }
+
+  let screen;
+  if (!child) {
+    screen = <SetupScreen t={t} lang={lang} ready={ready} onDone={saveChild} />;
+  } else if (view.screen === "check") {
+    screen = (
+      <CheckTextScreen
+        t={t}
+        child={child}
+        ready={ready}
+        text={view.text}
+        onSaved={(pageId) => open({ screen: "read", pageId }, { replace: true })}
+      />
+    );
+  } else if (view.screen === "read") {
+    screen = <ReadScreen key={view.pageId} t={t} ready={ready} pageId={view.pageId} onFinish={() => window.history.back()} />;
+  } else {
+    screen = (
+      <PagesScreen
+        t={t}
+        child={child}
+        ready={ready}
+        onOpenPage={(pageId) => open({ screen: "read", pageId })}
+        onCheckText={(text) => open({ screen: "check", text })}
+        onChildLost={() => saveChild(null)}
+      />
+    );
+  }
+
+  return (
+    <main>
+      <header>
+        {child && view.screen !== "pages" ? (
+          <button className="back" onClick={() => window.history.back()} aria-label={t.back}>←</button>
+        ) : (
+          <h1 translate="no">📖 PadhoSath</h1>
+        )}
+        <LanguageSwitch lang={lang} onChange={setLang} label={t.chooseLanguage} />
+      </header>
+      {server === "waking" && <Notice icon="🌅" text={t.waking} />}
+      {server === "down" && (
+        <Notice icon="📶" text={t.down}>
+          <button className="secondary" onClick={connect}>🔄 {t.reconnect}</button>
+        </Notice>
+      )}
+      {screen}
+    </main>
+  );
+}

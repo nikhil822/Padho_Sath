@@ -1,19 +1,29 @@
 import express from "express";
 import { createApp } from "./createApp.js";
-import { createDailyLimit } from "./lib/dailyLimit.js";
+import { connect } from "./db/connect.js";
 import { transcribe } from "./sarvam/stt.js";
+import { getPageJob, startPageJob } from "./sarvam/vision.js";
 
-const { SARVAM_API_KEY, CLIENT_ORIGIN, DAILY_CALL_LIMIT, PORT } = process.env;
+const { CLIENT_ORIGIN, DAILY_CALL_LIMIT, DATABASE_URL, PORT } = process.env;
 
-if (!SARVAM_API_KEY) {
-  console.error("SARVAM_API_KEY is missing. Copy .env.example to .env and add your key.");
-  process.exit(1);
+for (const name of ["SARVAM_API_KEY", "DATABASE_URL"]) {
+  if (!process.env[name]) {
+    console.error(`${name} is missing. Add it to server/.env, or to the server's settings on Render.`);
+    process.exit(1);
+  }
 }
 
+const { store } = connect(DATABASE_URL);
+await store.setUp();
+
+const dailyLimit = Number(DAILY_CALL_LIMIT) || 300;
 const app = createApp({
   express,
+  store,
+  takeCall: () => store.takeCall(dailyLimit),
   transcribe,
-  takeCall: createDailyLimit(Number(DAILY_CALL_LIMIT) || 300),
+  startPageJob,
+  getPageJob,
   clientOrigin: CLIENT_ORIGIN,
 });
 

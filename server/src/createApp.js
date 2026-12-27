@@ -1,30 +1,39 @@
 import express from "express";
 import cors from "cors";
 import multer from "multer";
+import { childrenRouter } from "./routes/children.js";
+import { pagesRouter } from "./routes/pages.js";
 import { readRouter } from "./routes/read.js";
-import { SarvamError } from "./sarvam/stt.js";
+import { fail, perIp, requireFamily } from "./routes/shared.js";
+import { SarvamError } from "./sarvam/request.js";
 
-// `transcribe` is passed in so tests can use a saved reply instead of calling Sarvam.
-export function createApp({ express: expressFactory = express, transcribe, takeCall, clientOrigin }) {
+// The database and Sarvam calls are passed in, so tests can replace them.
+// deps: { store, takeCall, transcribe, startPageJob, getPageJob }
+export function createApp({ express: expressFactory = express, clientOrigin, ...deps }) {
   const app = expressFactory();
   app.set("trust proxy", 1); // Render sits in front, so read the real visitor IP
   app.use(cors({ origin: clientOrigin || false }));
 
   app.get("/api/health", (req, res) => res.json({ ok: true }));
-  app.use("/api/read", readRouter({ transcribe, takeCall }));
+  app.use("/api", perIp(120), requireFamily, express.json({ limit: "50kb" }));
+  app.use("/api/children", childrenRouter(deps));
+  app.use("/api/pages", pagesRouter(deps));
+  app.use("/api/read", readRouter(deps));
 
   // Express needs all four arguments to treat this as the error handler.
   app.use((err, req, res, next) => {
     if (err instanceof multer.MulterError) {
       const tooBig = err.code === "LIMIT_FILE_SIZE";
-      return res.status(tooBig ? 413 : 400).json({ error: tooBig ? "audio_too_large" : "bad_upload" });
+      return tooBig ? fail(res, 413, "file_too_large") : fail(res, 400, "bad_upload");
     }
     if (err instanceof SarvamError) {
-      console.error(err.message); // status and code only, never audio or transcript
-      return res.status(502).json({ error: "speech_service_failed" });
+      console.error(err.message); // status and code only, never the content
+      return fail(res, 502, "sarvam_failed");
     }
-    console.error(err);
-    res.status(500).json({ error: "server_error" });
+    if (err.status >= 400 && err.status < 500) return fail(res, err.status, "bad_request");
+    // Not the whole error: a database error can contain a child's name.
+    console.error(err.stack);
+    fail(res, 500, "server_error");
   });
 
   return app;

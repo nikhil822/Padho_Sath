@@ -1,93 +1,192 @@
-// These tests never call Sarvam.
+// These tests never call Sarvam or a real database.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { createApp } from "../src/createApp.js";
-import { createDailyLimit } from "../src/lib/dailyLimit.js";
-import { SarvamError, transcribe } from "../src/sarvam/stt.js";
+import { SarvamError } from "../src/sarvam/request.js";
+import { transcribe } from "../src/sarvam/stt.js";
+import { getPageJob, startPageJob } from "../src/sarvam/vision.js";
 
-const sample = JSON.parse(readFileSync(new URL("./fixtures/stt-sample.json", import.meta.url)));
+const fixture = (name) => JSON.parse(readFileSync(new URL(`./fixtures/${name}.json`, import.meta.url)));
+const sample = fixture("stt-sample");
+
+const FAMILY = "11111111-1111-4111-8111-111111111111";
+const OTHER_FAMILY = "22222222-2222-4222-8222-222222222222";
+const ID = "33333333-3333-4333-8333-333333333333";
+const child = { id: ID, name: "Aarav", reading_lang: "hi-IN" };
+
+// Holds one family with one child and one sentence. store.test.js checks the real queries.
+function fakeStore() {
+  const mine = (family, id) => family === FAMILY && id === ID;
+  const saved = { attempts: [], pages: [], children: [] };
+  return {
+    saved,
+    addChild: async (c) => (saved.children.push(c), { id: ID, name: c.name }),
+    getChild: async (family, id) => (mine(family, id) ? child : null),
+    addPage: async (p) => (mine(p.familyId, p.childId) ? (saved.pages.push(p), ID) : null),
+    listPages: async () => [],
+    getSentences: async (family, id) => (mine(family, id) ? [{ id: ID, text: "राम", read: false }] : []),
+    getSentence: async (family, id) =>
+      mine(family, id) ? { id: ID, text: "राम रोज़ सुबह स्कूल जाता है।", reading_lang: "hi-IN" } : null,
+    addAttempt: async (id, result) => (saved.attempts.push(result), ID),
+  };
+}
 
 async function start(t, options = {}) {
-  const app = createApp({ transcribe: async () => sample, takeCall: () => true, ...options });
+  const store = fakeStore();
+  const app = createApp({
+    store,
+    takeCall: async () => true,
+    transcribe: async () => sample,
+    startPageJob: async () => "job-1",
+    getPageJob: async () => ({ status: "working" }),
+    ...options,
+  });
   const server = app.listen(0);
   await new Promise((resolve) => server.once("listening", resolve));
   t.after(() => server.close());
-  return `http://localhost:${server.address().port}`;
+  const base = `http://localhost:${server.address().port}/api`;
+  const call = (path, { family = FAMILY, json, ...rest } = {}) =>
+    fetch(base + path, {
+      ...(json && { method: "POST", body: JSON.stringify(json) }),
+      ...rest,
+      headers: { ...(family && { "x-family-id": family }), ...(json && { "content-type": "application/json" }) },
+    });
+  return { call, store };
 }
 
-function read(base, { id = "sample-1", type = "audio/webm", size = 10 } = {}) {
-  const form = new FormData();
-  form.append("sentenceId", id);
-  form.append("audio", new Blob([new Uint8Array(size)], { type }), "reading.webm");
-  return fetch(`${base}/api/read`, { method: "POST", body: form });
+function file(field, { type, size = 10 }, fields) {
+  const body = new FormData();
+  for (const [key, value] of Object.entries(fields)) body.append(key, value);
+  body.append(field, new Blob([new Uint8Array(size)], { type }), "file");
+  return { method: "POST", body };
 }
+const reading = ({ id = ID, type = "audio/webm", size, family } = {}) =>
+  ({ ...file("audio", { type, size }, { sentenceId: id }), ...(family && { family }) });
+const photo = ({ id = ID, type = "image/jpeg", size, family } = {}) =>
+  ({ ...file("photo", { type, size }, { childId: id }), ...(family && { family }) });
 
 async function expectError(res, status, error) {
   assert.equal(res.status, status);
   assert.deepEqual(await res.json(), { error });
 }
 
-test("health check answers", async (t) => {
-  const res = await fetch(`${await start(t)}/api/health`);
-  assert.deepEqual(await res.json(), { ok: true });
+test("health check works without a family ID, everything else needs one", async (t) => {
+  const { call } = await start(t);
+  assert.deepEqual(await (await call("/health", { family: null })).json(), { ok: true });
+  await expectError(await call(`/pages/${ID}`, { family: null }), 401, "family_missing");
+  await expectError(await call(`/pages/${ID}`, { family: "abc" }), 401, "family_missing");
 });
 
-test("a reading returns word results", async (t) => {
-  const res = await read(await start(t));
+test("a child can't be added without consent or a name", async (t) => {
+  const { call, store } = await start(t);
+  const json = { name: " Aarav ", parentLang: "hi-IN", consent: true };
+  await expectError(await call("/children", { json: { ...json, consent: false } }), 400, "consent_missing");
+  await expectError(await call("/children", { json: { ...json, name: " " } }), 400, "name_missing");
+  await expectError(await call("/children", { json: { ...json, parentLang: "xx" } }), 400, "bad_language");
+  assert.equal(store.saved.children.length, 0);
+  assert.equal((await call("/children", { json })).status, 201);
+  assert.equal(store.saved.children[0].name, "Aarav");
+});
+
+test("a reading returns and saves outcomes, but never heard words", async (t) => {
+  const { call, store } = await start(t);
+  const res = await call("/read", reading());
   assert.equal(res.status, 200);
   const body = await res.json();
+  assert.equal(body.attemptId, ID);
   assert.deepEqual(body.words[2], { word: "सुबह", outcome: "correct", longPause: true });
   assert.deepEqual(body.words[3], { word: "स्कूल", outcome: "mismatch", longPause: false });
   assert.equal(body.uncertain, false);
-  assert.ok(!JSON.stringify(body).includes("बाज़ार")); // what the child said stays on the server
+  assert.equal(store.saved.attempts.length, 1);
+  assert.ok(!JSON.stringify([body, store.saved.attempts]).includes("बाज़ार"));
 });
 
 test("silence is uncertain, not a mistake", async (t) => {
-  const base = await start(t, { transcribe: async () => ({ transcript: "", words: [] }) });
-  const res = await read(base);
-  assert.equal(res.status, 200);
-  const body = await res.json();
+  const { call } = await start(t, { transcribe: async () => ({ transcript: "", words: [] }) });
+  const body = await (await call("/read", reading())).json();
   assert.deepEqual([body.uncertain, body.reason, body.accuracy], [true, "no_speech", null]);
 });
 
-test("bad requests are refused without using a paid call", async (t) => {
+test("bad uploads and other families are refused without using a paid call", async (t) => {
   let calls = 0;
-  const base = await start(t, { takeCall: () => ++calls });
-  await expectError(await read(base, { id: "constructor" }), 404, "sentence_not_found");
-  await expectError(await read(base, { type: "text/plain" }), 400, "audio_missing");
-  await expectError(await read(base, { size: 0 }), 400, "audio_missing");
-  await expectError(await read(base, { size: 5 * 1024 * 1024 + 1 }), 413, "audio_too_large");
+  const { call } = await start(t, { takeCall: async () => ++calls });
+  await expectError(await call("/read", reading({ id: "x' or 1=1" })), 404, "sentence_not_found");
+  await expectError(await call("/read", reading({ family: OTHER_FAMILY })), 404, "sentence_not_found");
+  await expectError(await call("/read", reading({ type: "text/plain" })), 400, "audio_missing");
+  await expectError(await call("/read", reading({ size: 5 * 1024 * 1024 + 1 })), 413, "file_too_large");
+  await expectError(await call("/pages/photo", photo({ family: OTHER_FAMILY })), 404, "child_not_found");
+  await expectError(await call("/pages/photo", photo({ type: "image/heic" })), 400, "photo_missing");
+  await expectError(await call("/pages/photo", photo({ size: 10 * 1024 * 1024 + 1 })), 413, "file_too_large");
   assert.equal(calls, 0);
 });
 
-test("daily limit stops the Sarvam call", async (t) => {
-  const base = await start(t, { takeCall: createDailyLimit(1) });
-  assert.equal((await read(base)).status, 200);
-  await expectError(await read(base), 429, "daily_limit");
-});
-
-test("daily limit resets the next day", () => {
-  let day = "2026-12-26";
-  const takeCall = createDailyLimit(1, () => day);
-  assert.equal(takeCall(), true);
-  assert.equal(takeCall(), false);
-  day = "2026-12-27";
-  assert.equal(takeCall(), true);
+test("the daily limit stops readings and photos", async (t) => {
+  const never = async () => assert.fail("called Sarvam");
+  const { call } = await start(t, { takeCall: async () => false, transcribe: never, startPageJob: never });
+  await expectError(await call("/read", reading()), 429, "daily_limit");
+  await expectError(await call("/pages/photo", photo()), 429, "daily_limit");
 });
 
 test("one visitor can't send more than 10 readings a minute", async (t) => {
-  const base = await start(t);
-  for (let i = 0; i < 10; i++) assert.equal((await read(base)).status, 200);
-  await expectError(await read(base), 429, "too_many_requests");
+  const { call } = await start(t);
+  for (let i = 0; i < 10; i++) assert.equal((await call("/read", reading())).status, 200);
+  await expectError(await call("/read", reading()), 429, "too_many_requests");
+});
+
+test("a photo starts a job, and the job can be checked", async (t) => {
+  const { call } = await start(t);
+  const res = await call("/pages/photo", photo());
+  assert.equal(res.status, 202);
+  assert.deepEqual(await res.json(), { jobId: "job-1" });
+  assert.deepEqual(await (await call("/pages/photo/job-1")).json(), { status: "working" });
+  await expectError(await call("/pages/photo/..%2F..%2Fx"), 404, "job_not_found");
+});
+
+test("checked text or the sample page is saved as sentences", async (t) => {
+  const { call, store } = await start(t);
+  assert.equal((await call("/pages", { json: { childId: ID, text: "राम आया। सीता गई।" } })).status, 201);
+  assert.deepEqual(store.saved.pages[0].sentences, ["राम आया।", "सीता गई।"]);
+  assert.equal(store.saved.pages[0].title, "राम आया।");
+  assert.equal((await call("/pages", { json: { childId: ID, sample: true } })).status, 201);
+  assert.equal(store.saved.pages[1].sentences.length, 5);
+
+  await expectError(await call("/pages", { json: { childId: ID, text: " । " } }), 400, "text_missing");
+  await expectError(await call("/pages", { json: { childId: ID, text: "अ".repeat(5001) } }), 400, "text_too_long");
+  await expectError(await call("/pages", { json: { childId: ID, text: "राम।" }, family: OTHER_FAMILY }), 404, "child_not_found");
+  await expectError(await call("/pages", { method: "POST" }), 404, "child_not_found");
+});
+
+test("a page can't be opened by another family", async (t) => {
+  const { call } = await start(t);
+  assert.equal((await call(`/pages/${ID}`)).status, 200);
+  await expectError(await call(`/pages/${ID}`, { family: OTHER_FAMILY }), 404, "page_not_found");
 });
 
 test("a Sarvam failure becomes a clear error", async (t) => {
   t.mock.method(console, "error", () => {});
-  const base = await start(t, {
-    transcribe: async () => { throw new SarvamError(503, "model_overloaded"); },
-  });
-  await expectError(await read(base), 502, "speech_service_failed");
+  const down = async () => { throw new SarvamError("test", 503, "model_overloaded"); };
+  const { call } = await start(t, { transcribe: down, startPageJob: down });
+  await expectError(await call("/read", reading()), 502, "sarvam_failed");
+  await expectError(await call("/pages/photo", photo()), 502, "sarvam_failed");
+});
+
+test("the page job sends the right fields and reads the results", async (t) => {
+  const replies = [{ job_id: "j1" }, { status: "running" }, { status: "completed" }, fixture("parse-sample"), { status: "failed" }];
+  const mock = t.mock.method(globalThis, "fetch", async () => Response.json(replies.shift()));
+  assert.equal(await startPageJob({ photo: Buffer.from("x"), mimeType: "image/jpeg", language: "hi-IN" }), "j1");
+  const { file: sent, ...fields } = Object.fromEntries(mock.mock.calls[0].arguments[1].body);
+  assert.equal(sent.type, "image/jpeg");
+  assert.deepEqual(fields, { language: "hi-IN" });
+
+  assert.deepEqual(await getPageJob("j1"), { status: "working" });
+  const done = await getPageJob("j1");
+  assert.equal(done.status, "done");
+  assert.ok(!done.text.includes("चित्र")); // the picture's description is left out
+  assert.deepEqual(await getPageJob("j1"), { status: "failed" });
+  assert.deepEqual(mock.mock.calls.map((c) => c.arguments[0].split("/v1/")[1]), [
+    "job/parse", "job/j1/status", "job/j1/status", "job/j1/results", "job/j1/status",
+  ]);
 });
 
 test("the Sarvam request has the right fields and no keyterms", async (t) => {

@@ -86,33 +86,87 @@ button {
 button:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
 button:disabled { opacity: 0.55; cursor: default; }
 
-.record {
-  position: sticky;
-  bottom: 16px;
-  margin-top: auto;
-  min-height: 72px;
-  font-size: 22px;
-  color: #fff;
-  background: var(--brand);
+.primary, .secondary {
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 12px;
+  width: 100%;
+  padding: 8px 16px;
+  text-align: center;
 }
-.record.recording { background: var(--ink); animation: pulse 1.4s infinite; }
-
-.secondary {
-  margin-top: 12px;
-  padding: 0 16px;
-  font-size: 17px;
+.primary {
+  position: relative;
+  min-height: 72px;
+  font-size: 22px;
+  font-weight: 700;
   color: #fff;
   background: var(--brand);
+  border-radius: 16px;
+  cursor: pointer;
 }
+.primary.disabled { opacity: 0.55; cursor: default; }
+.primary.recording { background: var(--ink); animation: pulse 1.4s infinite; }
+.primary:focus-within { outline: 3px solid var(--ink); outline-offset: 3px; }
+.secondary { min-height: 56px; font-size: 18px; color: var(--brand); background: #fff; border: 2px solid var(--brand); }
+.notice .secondary { margin-top: 12px; }
+
+/* Main buttons stay in reach of the thumb. */
+.actions, .primary.sticky { position: sticky; bottom: 16px; margin-top: auto; }
+.actions { display: flex; gap: 8px; padding-top: 8px; background: var(--page); box-shadow: 0 16px 0 var(--page); }
+.actions > * { flex: 1; min-height: 72px; font-size: 18px; line-height: 1.3; }
+.actions > :only-child { font-size: 22px; }
+
+.hidden-input { position: absolute; inset: 0; width: 100%; opacity: 0; }
+
+.stack { flex: 1; display: flex; flex-direction: column; gap: 16px; }
+h2 { font-size: 20px; margin: 0; }
+.hint { font-size: 16px; color: var(--soft); }
+.back { min-width: 48px; font-size: 24px; color: var(--ink); background: transparent; }
+
+.field { display: flex; flex-direction: column; gap: 8px; font-size: 18px; font-weight: 700; }
+.field small { font-size: 15px; font-weight: 400; color: var(--soft); }
+input:not(.hidden-input), textarea {
+  font: inherit;
+  font-weight: 400;
+  color: inherit;
+  width: 100%;
+  padding: 12px;
+  background: #fff;
+  border: 2px solid #cdb994;
+  border-radius: 12px;
+}
+input:not(.hidden-input) { min-height: 56px; font-size: 20px; }
+textarea { flex: 1; min-height: 320px; font-size: 22px; line-height: 1.7; resize: vertical; }
+input:focus-visible, textarea:focus-visible { outline: 3px solid var(--brand); outline-offset: 1px; }
+
+.consent { display: grid; gap: 12px; margin-top: 12px; font-size: 17px; line-height: 1.5; }
+
+.pages { display: grid; gap: 8px; }
+.pages button {
+  width: 100%;
+  min-height: 64px;
+  padding: 8px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  text-align: left;
+  color: inherit;
+  background: #fff;
+  border: 1px solid #ecdcc2;
+}
+.page-title { font-size: 18px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.6; }
+.page-count { white-space: nowrap; font-size: 16px; }
+
+.steps { display: flex; align-items: center; justify-content: space-between; font-size: 18px; font-weight: 700; }
+.steps button { min-width: 56px; font-size: 20px; color: var(--brand); background: transparent; }
+.steps button:disabled { opacity: 0.25; }
 
 @keyframes pulse {
   from { box-shadow: 0 0 0 0 rgb(43 33 24 / 45%); }
   to { box-shadow: 0 0 0 18px rgb(43 33 24 / 0%); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .record.recording { animation: none; }
+  .primary.recording { animation: none; }
 }

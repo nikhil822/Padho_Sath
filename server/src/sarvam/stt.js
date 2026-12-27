@@ -1,15 +1,6 @@
 // Speech to text with Saaras v4.
 // Docs: https://docs.sarvam.ai/api-reference/speech-to-text/transcribe.md
-const URL = "https://api.sarvam.ai/speech-to-text";
-const TIMEOUT_MS = 30_000;
-
-export class SarvamError extends Error {
-  constructor(status, code) {
-    super(`Sarvam speech-to-text failed: ${status} ${code}`);
-    this.status = status; // HTTP status, or 0 if we got no usable reply
-    this.code = code;
-  }
-}
+import { sarvam, SarvamError } from "./request.js";
 
 /**
  * @param {{ audio: Buffer, mimeType: string, language: string }} input
@@ -25,21 +16,7 @@ export async function transcribe({ audio, mimeType, language }) {
   form.append("language_code", language);
   // Never send `keyterms`: it could push the model towards the right answer.
 
-  let res;
-  let body;
-  try {
-    res = await fetch(URL, {
-      method: "POST",
-      headers: { "api-subscription-key": process.env.SARVAM_API_KEY },
-      body: form,
-      signal: AbortSignal.timeout(TIMEOUT_MS),
-    });
-    body = await res.json();
-  } catch (err) {
-    throw new SarvamError(res?.status ?? 0, err.name);
-  }
-
-  if (!res.ok) throw new SarvamError(res.status, body?.error?.code ?? "unknown");
-  if (typeof body?.transcript !== "string") throw new SarvamError(0, "unexpected_response");
-  return { transcript: body.transcript, words: body.words ?? [] };
+  const reply = await sarvam("speech-to-text", "/speech-to-text", { body: form });
+  if (typeof reply?.transcript !== "string") throw new SarvamError("speech-to-text", 0, "unexpected_response");
+  return { transcript: reply.transcript, words: reply.words ?? [] };
 }
