@@ -10,5 +10,4 @@ dist/
 *.m4a
 *.mp3
 *.wav
-docs/
 CLAUDE.md
