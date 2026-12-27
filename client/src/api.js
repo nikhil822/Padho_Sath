@@ -53,6 +53,7 @@ export const addChild = (name, parentLang) =>
   request("/children", { json: { name, parentLang, consent: true } });
 
 export const listPages = (childId) => request(`/pages?childId=${childId}`);
+export const getReport = (pageId) => request(`/pages/${pageId}/report`, { timeout: 45_000 });
 export const getPage = (pageId) => request(`/pages/${pageId}`);
 export const addPage = (childId, text, photoHash) => request("/pages", { json: { childId, text, photoHash } });
 export const addSamplePage = (childId) => request("/pages", { json: { childId, sample: true } });
@@ -84,6 +85,10 @@ export function sendReading(sentenceId, audio) {
 }
 
 export const getCoaching = (attemptId) => request("/coach", { json: { attemptId }, timeout: 45_000 });
+
+// Gets coaching ready while the child reads. Coaching still works without it, so a failure is ignored.
+export const prepareCoaching = (sentenceId) =>
+  request("/coach/prepare", { json: { sentenceId }, timeout: 45_000 }).catch(() => {});
 
 // Only for our own numbers, so a failure is ignored.
 export const markPlayed = (attemptId) => request(`/attempts/${attemptId}/played`, { json: {} }).catch(() => {});

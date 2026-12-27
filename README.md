@@ -19,6 +19,7 @@ Many children practise reading at home with a parent who can't read the book the
 | Add a page by taking a photo of a schoolbook | Working |
 | Save pages and progress | Working |
 | Spoken coaching for the parent, in Hindi | Built, being tested on phones |
+| Spoken report for the parent after each page | Built, being tested on phones |
 | Retelling the page, and word reviews after 1, 3 and 7 days | Planned |
 
 ## How a reading works
@@ -43,6 +44,10 @@ Fixed, tested rules decide the outcome, never an AI language model. We also neve
 3. A fixed sentence says what to do: say the word together, then read the line again.
 4. Bulbul speaks it. The parent presses one big play button, and can also hear the word on its own.
 
+To keep the wait short, the word meanings and the fixed parts of the message are prepared while the child is reading. The parts are then played one after another.
+
+At the end of a page, a spoken report tells the parent how many sentences were read, which words were skipped or sounded different, and which got better.
+
 An unclear reading is never coached. If 105B or Bulbul fails, the parent still gets a recorded message.
 
 ## Architecture
@@ -61,7 +66,7 @@ Phone browser (React)  ->  Express server  ->  Sarvam Document AI (page photo to
 | `server/src/routes/` | API routes |
 | `server/src/sarvam/` | The only code that calls Sarvam |
 | `server/src/db/` | Tables and every database query |
-| `server/src/lib/` | Word comparison, outcomes, coaching rules and splitting a page into sentences |
+| `server/src/lib/` | Word comparison, outcomes, coaching rules, the page report and splitting a page into sentences |
 | `server/test/` | Tests, which never call Sarvam |
 
 ## Sarvam products used

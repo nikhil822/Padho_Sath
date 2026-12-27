@@ -64,13 +64,19 @@ test("database queries", { skip: !url && "TEST_DATABASE_URL is not set" }, async
   assert.deepEqual([logged.coached, logged.played], [true, true]);
 
   const hash = randomUUID();
-  assert.equal(await store.getSpeech(hash), null);
+  assert.equal((await store.getSpeech([hash])).size, 0);
   await store.saveSpeech(hash, Buffer.from([1, 2, 255]));
   await store.saveSpeech(hash, Buffer.from([9])); // the first one stays
-  assert.deepEqual([...(await store.getSpeech(hash))], [1, 2, 255]);
-  await store.saveMeaning(id, "राम", "एक नाम");
-  assert.equal(await store.getMeaning(id, "राम"), "एक नाम");
-  assert.equal(await store.getMeaning(id, "आया"), null);
+  assert.deepEqual([...(await store.getSpeech([hash, randomUUID()])).get(hash)], [1, 2, 255]);
+  assert.deepEqual(attempt.meanings, {});
+  await store.saveMeanings(id, { राम: "एक नाम", आया: "" });
+  await store.saveMeanings(id, { राम: "कुछ और" }); // the first one stays
+  assert.deepEqual((await store.getAttempt(familyId, latest)).meanings, { राम: "एक नाम", आया: "" });
+  assert.deepEqual((await store.getSentence(familyId, id)).meanings, { राम: "एक नाम", आया: "" });
+
+  const pageAttempts = await store.getPageAttempts(familyId, pageId);
+  assert.deepEqual(pageAttempts.map((a) => a.outcomes[0].outcome), ["missed", "correct", "mismatch"]);
+  assert.deepEqual(await store.getPageAttempts(other, pageId), []);
 
   const saved = (await store.listAttempts()).filter((a) => a.sentenceId === id);
   assert.deepEqual(saved.map((a) => a.outcomes[0]), [

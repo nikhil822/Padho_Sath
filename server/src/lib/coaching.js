@@ -7,9 +7,12 @@ const NEEDS_WORK = ["mismatch", "missed"];
 
 // Too common to explain. "है, meaning..." would only confuse.
 const COMMON = new Set(
-  "है हैं हूँ हो था थे थी में पर से को का के की ने और या भी ही तो न ना यह ये वह वे एक इस उस कि जो कर".split(" ").map(normalize)
+  "है हैं हूँ हो था थे थी में पर से को का के की ने और या भी ही तो न ना यह ये वह वे एक इस उस कि जो कर उसे इसे मैं तुम हम आप नहीं बहुत माँ गए गया गई होता होती होते".split(" ").map(normalize)
 );
 const UNKIND = ["गलत", "ख़राब", "बुरा", "फेल", "बेवकूफ"].map(normalize);
+
+// In the same order as saved outcomes, because compareReading does the splitting for both.
+export const splitWords = (text) => compareReading(text, "").words.map((w) => clean(w.word));
 
 const clean = (word) => word.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{M}\p{N}]+$/gu, "");
 
@@ -21,8 +24,7 @@ const clean = (word) => word.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{M}\p{N}]+$/gu, "
 export function chooseCoaching({ text, outcomes, before, uncertain }) {
   if (uncertain) return { kind: "none", words: [] };
 
-  // Outcomes are saved in the order that compareReading splits the sentence.
-  const words = compareReading(text, "").words.map((w) => clean(w.word));
+  const words = splitWords(text);
   const pick = (test) => words.filter((word, i) => word && test(outcomes[i]?.outcome, before?.[i]?.outcome));
 
   const missed = pick((now) => now === "missed");
@@ -49,11 +51,33 @@ export function checkMeaning(word, meaning) {
   return text;
 }
 
-// words: [{ word, meaning }]. The wording works for a boy or a girl.
+// The words worth explaining in a sentence.
+export const wordsToExplain = (text) => [...new Set(splitWords(text))].filter((w) => w && !/\p{N}/u.test(w) && needsMeaning(w));
+
+// Messages are made of short parts, spoken one after another. Only `word` parts are new
+// each time. The rest are made once and reused, which is faster and cheaper.
+// The wording works for a boy or a girl.
+export const PARTS = {
+  praise: (name) => `${name} ने यह वाक्य बहुत अच्छा पढ़ा। शाबाशी दीजिए!`,
+  oneWord: (name) => `${name} ने अच्छा पढ़ा! बस एक शब्द मुश्किल था।`,
+  twoWords: (name) => `${name} ने अच्छा पढ़ा! बस दो शब्द मुश्किल थे।`,
+  word: (word, meaning) => (meaning ? `${word}। यानी, ${meaning}।` : `${word}।`),
+  practiseOne: () => "इसे साथ में तीन बार बोलिए, फिर यह वाक्य दोबारा पढ़वाइए।",
+  practiseTwo: () => "इन्हें साथ में तीन-तीन बार बोलिए, फिर यह वाक्य दोबारा पढ़वाइए।",
+};
+
+// words: [{ word, meaning }]. Returns the parts of the message, in order.
 export function buildMessage({ name, kind, words }) {
-  if (kind === "praise") return `${name} ने यह वाक्य बहुत अच्छा पढ़ा। शाबाशी दीजिए!`;
-  const list = words.map(({ word, meaning }) => (meaning ? `${word}, यानी ${meaning}` : word)).join(", और ");
-  return words.length === 1
-    ? `${name} ने अच्छा पढ़ा, बस एक शब्द मुश्किल था: ${list}। इसे साथ में तीन बार बोलिए, फिर यह वाक्य दोबारा पढ़वाइए।`
-    : `${name} ने अच्छा पढ़ा, बस दो शब्द मुश्किल थे: ${list}। इन्हें साथ में तीन-तीन बार बोलिए, फिर यह वाक्य दोबारा पढ़वाइए।`;
+  if (kind === "praise") return [PARTS.praise(name)];
+  const one = words.length === 1;
+  return [
+    one ? PARTS.oneWord(name) : PARTS.twoWords(name),
+    ...words.map(({ word, meaning }) => PARTS.word(word, meaning)),
+    one ? PARTS.practiseOne() : PARTS.practiseTwo(),
+  ];
 }
+
+// The parts that can be ready before the child reads.
+export const reusableParts = (name) => [
+  PARTS.praise(name), PARTS.oneWord(name), PARTS.twoWords(name), PARTS.practiseOne(), PARTS.practiseTwo(),
+];

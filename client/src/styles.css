@@ -136,8 +136,16 @@ button:disabled { opacity: 0.55; cursor: default; }
   line-height: 1.6;
 }
 .coach .play { width: 96px; height: 96px; font-size: 40px; }
-.coach-words { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.word-buttons { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
 .play-word { min-height: 56px; padding: 0 20px; font-size: 24px; color: var(--ink); background: #fdebc8; }
+.plain-word { padding: 8px 16px; font-size: 22px; font-weight: 700; background: #e3f1e6; border-radius: 16px; }
+.report-count { font-size: 20px; font-weight: 700; }
+.report-list { padding: 16px; background: #fff; border: 1px solid #ecdcc2; border-radius: 16px; }
+.report-list h3 { margin: 0 0 12px; font-size: 18px; }
+.report-list .word-buttons { justify-content: flex-start; }
+.report-list.skipped h3 { color: var(--purple); }
+.report-list.different h3 { color: var(--blue); }
+.report-list.improved h3 { color: var(--green); }
 .title-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 
 /* Main buttons stay in reach of the thumb. */
@@ -172,8 +180,11 @@ input:focus-visible, textarea:focus-visible { outline: 3px solid var(--brand); o
 .consent { display: grid; gap: 12px; margin-top: 12px; font-size: 17px; line-height: 1.5; }
 
 .pages { display: grid; gap: 8px; }
+.pages li { display: flex; gap: 8px; min-width: 0; }
+.pages .open-report { flex: none; width: 64px; justify-content: center; font-size: 24px; }
 .pages button {
-  width: 100%;
+  flex: 1;
+  min-width: 0;
   min-height: 64px;
   padding: 8px 16px;
   display: flex;

@@ -2,6 +2,8 @@ import { createHash } from "node:crypto";
 import { Router } from "express";
 import { samplePage } from "../lib/samplePage.js";
 import { splitSentences } from "../lib/pageText.js";
+import { pageReport, reportMessage } from "../lib/report.js";
+import { complete, createSpeech, messagePieces, wordPieces } from "../lib/speech.js";
 import { fail, isId, perFamily, perIp, uploadOne } from "./shared.js";
 
 const PHOTO_TYPES = ["image/jpeg", "image/png"];
@@ -9,9 +11,11 @@ const JOB_ID = /^[\w-]{1,64}$/;
 const PHOTO_HASH = /^[0-9a-f]{64}$/;
 const MAX_TEXT = 5000; // characters
 const MAX_SENTENCES = 60;
+const MAX_REPORT_WORDS = 8; // in each list
 
-export function pagesRouter({ store, takeCall, startPageJob, getPageJob }) {
+export function pagesRouter({ store, takeCall, startPageJob, getPageJob, speak }) {
   const router = Router();
+  const speech = createSpeech({ store, takeCall, speak });
 
   router.post("/photo", perIp(50), perFamily(5), uploadOne("photo", 10), async (req, res) => {
     const { childId } = req.body ?? {};
@@ -76,7 +80,37 @@ export function pagesRouter({ store, takeCall, startPageJob, getPageJob }) {
   router.get("/:id", async (req, res) => {
     const sentences = isId(req.params.id) ? await store.getSentences(req.familyId, req.params.id) : [];
     if (!sentences.length) return fail(res, 404, "page_not_found");
-    res.json({ id: req.params.id, sentences });
+    res.json({ id: req.params.id, sentences: sentences.map(({ id, text, read }) => ({ id, text, read })) });
+  });
+
+  // The end-of-page report: { read, total, text, audio, skipped, different, improved }.
+  // Each list is [{ word, audio }].
+  router.get("/:id/report", perFamily(20), async (req, res) => {
+    const { id } = req.params;
+    const sentences = isId(id) ? await store.getSentences(req.familyId, id) : [];
+    if (!sentences.length) return fail(res, 404, "page_not_found");
+
+    const read = sentences.filter((s) => s.read).length;
+    const total = sentences.length;
+    if (!read) return res.json({ read, total, text: null, audio: null, skipped: [], different: [], improved: [] });
+
+    const report = pageReport(await store.getPageAttempts(req.familyId, id));
+    const parts = reportMessage({ name: sentences[0].name, read, total, ...report });
+    const lists = Object.fromEntries(Object.entries(report).map(([key, words]) => [key, words.slice(0, MAX_REPORT_WORDS)]));
+    const words = [...lists.skipped, ...lists.different];
+    const audio = await speech([...messagePieces(parts), ...wordPieces(words)]);
+    const sound = new Map(words.map((word, i) => [word, audio[parts.length + i]]));
+    const withAudio = (list) => list.map((word) => ({ word, audio: sound.get(word) ?? null }));
+
+    res.json({
+      read,
+      total,
+      text: parts.join(" "),
+      audio: complete(audio.slice(0, parts.length)),
+      skipped: withAudio(lists.skipped),
+      different: withAudio(lists.different),
+      improved: withAudio(lists.improved),
+    });
   });
 
   return router;

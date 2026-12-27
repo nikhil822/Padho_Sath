@@ -7,6 +7,7 @@ import Notice from "./components/Notice.jsx";
 import CheckTextScreen from "./screens/CheckTextScreen.jsx";
 import PagesScreen from "./screens/PagesScreen.jsx";
 import ReadScreen from "./screens/ReadScreen.jsx";
+import ReportScreen from "./screens/ReportScreen.jsx";
 import SetupScreen from "./screens/SetupScreen.jsx";
 
 const LANGUAGE_KEY = "padhosath-language";
@@ -62,7 +63,27 @@ export default function App() {
       />
     );
   } else if (view.screen === "read") {
-    screen = <ReadScreen key={view.pageId} t={t} ready={ready} pageId={view.pageId} onFinish={() => window.history.back()} />;
+    const { pageId } = view;
+    screen = (
+      <ReadScreen
+        key={pageId}
+        t={t}
+        ready={ready}
+        pageId={pageId}
+        onFinish={() => open({ screen: "report", pageId }, { replace: true })}
+      />
+    );
+  } else if (view.screen === "report") {
+    const { pageId } = view;
+    screen = (
+      <ReportScreen
+        t={t}
+        ready={ready}
+        pageId={pageId}
+        onReadAgain={() => open({ screen: "read", pageId }, { replace: true })}
+        onHome={() => window.history.back()}
+      />
+    );
   } else {
     screen = (
       <PagesScreen
@@ -70,6 +91,7 @@ export default function App() {
         child={child}
         ready={ready}
         onOpenPage={(pageId) => open({ screen: "read", pageId })}
+        onOpenReport={(pageId) => open({ screen: "report", pageId })}
         onCheckText={(text, photoHash) => open({ screen: "check", text, photoHash })}
         onChildLost={() => saveChild(null)}
       />

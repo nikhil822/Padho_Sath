@@ -23,7 +23,7 @@ export default function CheckTextScreen({ t, child, ready, text, photoHash, onSa
     <div className="stack">
       <div className="title-row">
         <h2>🔍 {t.checkText}</h2>
-        <PlayButton src="/voice/checkText.mp3" label={t.listen} />
+        <PlayButton sounds={["/voice/checkText.mp3"]} label={t.listen} />
       </div>
       <p className="hint">{t.checkTextHint}</p>
       <textarea

@@ -9,7 +9,7 @@ import { fail, perIp, requireFamily } from "./routes/shared.js";
 import { SarvamError } from "./sarvam/request.js";
 
 // The database and Sarvam calls are passed in, so tests can replace them.
-// deps: { store, takeCall, transcribe, startPageJob, getPageJob, speak, explainWord }
+// deps: { store, takeCall, transcribe, startPageJob, getPageJob, speak, explainWords }
 export function createApp({ express: expressFactory = express, clientOrigin, ...deps }) {
   const app = expressFactory();
   app.set("trust proxy", 1); // Render sits in front, so read the real visitor IP

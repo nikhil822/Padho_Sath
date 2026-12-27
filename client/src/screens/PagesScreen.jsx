@@ -4,7 +4,7 @@ import { shrinkPhoto } from "../shrinkPhoto.js";
 import ErrorNotice from "../components/ErrorNotice.jsx";
 import Notice from "../components/Notice.jsx";
 
-export default function PagesScreen({ t, child, ready, onOpenPage, onCheckText, onChildLost }) {
+export default function PagesScreen({ t, child, ready, onOpenPage, onOpenReport, onCheckText, onChildLost }) {
   const [pages, setPages] = useState(null);
   const [busy, setBusy] = useState(null); // null | "photo" | "sample"
   const [error, setError] = useState(null);
@@ -81,6 +81,11 @@ export default function PagesScreen({ t, child, ready, onOpenPage, onCheckText, 
                   <span className="page-title" lang="hi" translate="no">{page.title}</span>
                   <span className="page-count">{page.read === page.total ? "⭐" : "📖"} {page.read}/{page.total}</span>
                 </button>
+                {page.read > 0 && (
+                  <button className="open-report" onClick={() => onOpenReport(page.id)} disabled={busy !== null} aria-label={t.report}>
+                    📋
+                  </button>
+                )}
               </li>
             ))}
           </ul>

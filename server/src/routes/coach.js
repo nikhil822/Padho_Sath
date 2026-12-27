@@ -1,48 +1,43 @@
-import { createHash } from "node:crypto";
 import { Router } from "express";
-import { buildMessage, checkMeaning, chooseCoaching, needsMeaning } from "../lib/coaching.js";
-import { VOICE } from "../sarvam/tts.js";
+import {
+  buildMessage, checkMeaning, chooseCoaching, needsMeaning, reusableParts, wordsToExplain,
+} from "../lib/coaching.js";
+import { complete, createSpeech, messagePieces, tryCall, wordPieces } from "../lib/speech.js";
 import { fail, isId, perFamily } from "./shared.js";
 
-const MESSAGE_PACE = 0.9;
-const WORD_PACE = 0.8;
-
-export function coachRouter({ store, takeCall, speak, explainWord }) {
+export function coachRouter({ store, takeCall, speak, explainWords }) {
   const router = Router();
+  const speech = createSpeech({ store, takeCall, speak });
 
-  // Coaching should never break a reading. If Sarvam fails or the daily limit
-  // is reached, carry on without that part.
-  async function attemptCall(work) {
-    try {
-      return (await takeCall()) ? await work() : null;
-    } catch (err) {
-      console.error(err.message);
-      return null;
-    }
+  // Asks for the meanings we don't have yet. Returns { word: meaning }, "" when there's no good one.
+  // The LLM gets the words and their sentence only, never the child's name.
+  async function findMeanings(words, { sentenceId, text, meanings }) {
+    const missing = words.filter((w) => needsMeaning(w) && !(w in meanings));
+    if (!missing.length) return meanings;
+    const reply = await tryCall(takeCall, () => explainWords(missing, text));
+    if (!reply) return meanings;
+    const found = Object.fromEntries(
+      missing.map((word) => [word, checkMeaning(word, reply.find((m) => m?.word === word)?.meaning) ?? ""])
+    );
+    await store.saveMeanings(sentenceId, found);
+    return { ...meanings, ...found };
   }
 
-  // Returns base64 MP3, or null. Paid for once, then served from the database.
-  async function speech(text, pace) {
-    const hash = createHash("sha256").update(JSON.stringify([text, VOICE, pace])).digest("hex");
-    let audio = await store.getSpeech(hash);
-    if (!audio) {
-      audio = await attemptCall(() => speak(text, pace));
-      if (audio) await store.saveSpeech(hash, audio);
-    }
-    return audio?.toString("base64") ?? null;
-  }
+  // Sent when a sentence is shown, so coaching is quick once the child has read it.
+  router.post("/prepare", perFamily(30), async (req, res) => {
+    const { sentenceId } = req.body ?? {};
+    const sentence = isId(sentenceId) && (await store.getSentence(req.familyId, sentenceId));
+    if (!sentence) return fail(res, 404, "sentence_not_found");
+    const { id, name, text, meanings } = sentence;
+    await Promise.all([
+      findMeanings(wordsToExplain(text), { sentenceId: id, text, meanings }),
+      speech(messagePieces(reusableParts(name))),
+    ]);
+    res.json({ ok: true });
+  });
 
-  async function meaningOf(word, { sentenceId, text }) {
-    if (!needsMeaning(word)) return null;
-    const saved = await store.getMeaning(sentenceId, word);
-    if (saved) return saved;
-    // The LLM gets the word and its sentence only, never the child's name.
-    const meaning = checkMeaning(word, await attemptCall(() => explainWord(word, text)));
-    if (meaning) await store.saveMeaning(sentenceId, word, meaning);
-    return meaning;
-  }
-
-  // Returns { kind, text, audio, words: [{ word, audio }] }. text and audio can be null.
+  // Returns { kind, text, audio: [base64 MP3], words: [{ word, audio }] }.
+  // Play `audio` in order. text and audio can be null.
   router.post("/", perFamily(20), async (req, res) => {
     const { attemptId } = req.body ?? {};
     const attempt = isId(attemptId) && (await store.getAttempt(req.familyId, attemptId));
@@ -51,16 +46,22 @@ export function coachRouter({ store, takeCall, speak, explainWord }) {
     const { kind, words } = chooseCoaching(attempt);
     if (kind === "none" || kind === "retry") return res.json({ kind, text: null, audio: null, words: [] });
 
-    const explained = await Promise.all(
-      words.map(async (word) => ({ word, meaning: await meaningOf(word, attempt) }))
-    );
-    const text = buildMessage({ name: attempt.name, kind, words: explained });
-    const [audio, ...wordAudio] = await Promise.all([
-      speech(text, MESSAGE_PACE),
-      ...words.map((word) => speech(word, WORD_PACE)),
+    const meanings = await findMeanings(words, attempt);
+    const parts = buildMessage({
+      name: attempt.name,
+      kind,
+      words: words.map((word) => ({ word, meaning: meanings[word] })),
+    });
+    const [audio] = await Promise.all([
+      speech([...messagePieces(parts), ...wordPieces(words)]),
+      kind === "coach" && store.markCoached(attemptId),
     ]);
-    if (kind === "coach") await store.markCoached(attemptId);
-    res.json({ kind, text, audio, words: words.map((word, i) => ({ word, audio: wordAudio[i] })) });
+    res.json({
+      kind,
+      text: parts.join(" "),
+      audio: complete(audio.slice(0, parts.length)),
+      words: words.map((word, i) => ({ word, audio: audio[parts.length + i] })),
+    });
   });
 
   return router;

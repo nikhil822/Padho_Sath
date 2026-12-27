@@ -28,7 +28,7 @@ export default function SetupScreen({ t, lang, ready, onDone }) {
         <small>{t.childNameHint}</small>
       </label>
       <section className="coach">
-        <PlayButton src="/voice/consent.mp3" label={t.listen} />
+        <PlayButton sounds={["/voice/consent.mp3"]} label={t.listen} />
         <p>🔒 {t.consentIntro}</p>
         <ul className="consent">
           <li>🎤 {t.consentVoice}</li>

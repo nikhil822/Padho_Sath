@@ -9,7 +9,7 @@ export default function Notice({ icon, text, voice, listen, children }) {
         <p className="notice-text">{text}</p>
         {children}
       </div>
-      {voice && <PlayButton src={`/voice/${voice}.mp3`} label={listen} />}
+      {voice && <PlayButton sounds={[`/voice/${voice}.mp3`]} label={listen} />}
     </div>
   );
 }

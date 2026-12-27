@@ -3,7 +3,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { createApp } from "../src/createApp.js";
-import { explainWord } from "../src/sarvam/llm.js";
+import { explainWords } from "../src/sarvam/llm.js";
 import { SarvamError } from "../src/sarvam/request.js";
 import { transcribe } from "../src/sarvam/stt.js";
 import { speak } from "../src/sarvam/tts.js";
@@ -15,6 +15,7 @@ const sample = fixture("stt-sample");
 const FAMILY = "11111111-1111-4111-8111-111111111111";
 const OTHER_FAMILY = "22222222-2222-4222-8222-222222222222";
 const ID = "33333333-3333-4333-8333-333333333333";
+const SENTENCE = "राम रोज़ सुबह स्कूल जाता है।";
 const child = { id: ID, name: "Aarav", reading_lang: "hi-IN" };
 
 // Holds one family with one child and one sentence. store.test.js checks the real queries.
@@ -22,7 +23,7 @@ function fakeStore() {
   const mine = (family, id) => family === FAMILY && id === ID;
   const saved = { attempts: [], pages: [], children: [], coached: [], played: [] };
   const speech = new Map();
-  const meanings = new Map();
+  const meanings = {};
   return {
     saved,
     addChild: async (c) => (saved.children.push(c), { id: ID, name: c.name }),
@@ -35,24 +36,25 @@ function fakeStore() {
       return ID;
     },
     listPages: async () => [],
-    getSentences: async (family, id) => (mine(family, id) ? [{ id: ID, text: "राम", read: false }] : []),
+    getSentences: async (family, id) => (mine(family, id) ? [{ id: ID, name: "Aarav", text: SENTENCE, read: saved.attempts.some((a) => !a.uncertain) }] : []),
     getSentence: async (family, id) =>
-      mine(family, id) ? { id: ID, text: "राम रोज़ सुबह स्कूल जाता है।", reading_lang: "hi-IN" } : null,
+      mine(family, id) ? { id: ID, name: "Aarav", text: SENTENCE, reading_lang: "hi-IN", meanings: { ...meanings } } : null,
     addAttempt: async (id, result) => (saved.attempts.push(result), ID),
     getAttempt: async (family, id) => {
       const result = saved.attempts.at(-1);
       if (!mine(family, id) || !result) return null;
       return {
-        id, sentenceId: ID, name: "Aarav", text: "राम रोज़ सुबह स्कूल जाता है।",
+        id, sentenceId: ID, name: "Aarav", text: SENTENCE, meanings: { ...meanings },
         outcomes: result.words, uncertain: result.uncertain, before: saved.attempts.at(-2)?.words ?? null,
       };
     },
     markCoached: async (id) => saved.coached.push(id),
     markPlayed: async (family, id) => mine(family, id) && Boolean(saved.played.push(id)),
-    getSpeech: async (hash) => speech.get(hash) ?? null,
+    getSpeech: async (hashes) => new Map(hashes.filter((h) => speech.has(h)).map((h) => [h, speech.get(h)])),
     saveSpeech: async (hash, audio) => speech.set(hash, audio),
-    getMeaning: async (id, word) => meanings.get(word) ?? null,
-    saveMeaning: async (id, word, meaning) => meanings.set(word, meaning),
+    saveMeanings: async (id, found) => Object.assign(meanings, found),
+    getPageAttempts: async (family, id) =>
+      mine(family, id) ? saved.attempts.filter((a) => !a.uncertain).map((a) => ({ sentenceId: ID, text: SENTENCE, outcomes: a.words })) : [],
   };
 }
 
@@ -65,7 +67,7 @@ async function start(t, options = {}) {
     startPageJob: async () => "job-1",
     getPageJob: async () => ({ status: "working" }),
     speak: async (text) => Buffer.from(text),
-    explainWord: async () => "पढ़ने की जगह",
+    explainWords: async (words) => words.map((word) => ({ word, meaning: "पढ़ने की जगह" })),
     ...options,
   });
   const server = app.listen(0);
@@ -239,21 +241,55 @@ test("a missed word gets a spoken message, and hearing it again is free", async 
   const { call, store } = await start(t, {
     ...heard("राम रोज सुबह जाता है"),
     takeCall: async () => ++calls,
-    explainWord: async (...args) => (asked.push(args), "पढ़ने की जगह"),
+    explainWords: async (words, sentence) => (asked.push(words, sentence), words.map((word) => ({ word, meaning: "पढ़ने की जगह" }))),
   });
   await call("/read", reading());
   calls = 0;
   const body = await coach(call);
   assert.equal(body.kind, "coach");
-  assert.match(body.text, /^Aarav ने .*स्कूल, यानी पढ़ने की जगह।/);
-  assert.equal(say(body.audio), body.text);
+  assert.deepEqual(body.audio.map(say), [
+    "Aarav ने अच्छा पढ़ा! बस एक शब्द मुश्किल था।",
+    "स्कूल। यानी, पढ़ने की जगह।",
+    "इसे साथ में तीन बार बोलिए, फिर यह वाक्य दोबारा पढ़वाइए।",
+  ]);
+  assert.equal(body.text, body.audio.map(say).join(" "));
   assert.deepEqual(body.words.map((w) => [w.word, say(w.audio)]), [["स्कूल", "स्कूल"]]);
-  assert.equal(calls, 3); // one meaning, two pieces of speech
+  assert.equal(calls, 5); // one meaning, four pieces of speech
   assert.ok(!JSON.stringify(asked).includes("Aarav")); // the LLM never gets the name
   assert.deepEqual(store.saved.coached, [ID]);
 
   assert.deepEqual(await coach(call), body);
-  assert.equal(calls, 3);
+  assert.equal(calls, 5);
+});
+
+test("preparing a sentence leaves only the word itself to be spoken", async (t) => {
+  let calls = 0;
+  const { call } = await start(t, { ...heard("राम रोज सुबह जाता है"), takeCall: async () => ++calls });
+  const prepare = (family) => call("/coach/prepare", { json: { sentenceId: ID }, family });
+  await expectError(await prepare(OTHER_FAMILY), 404, "sentence_not_found");
+  assert.equal(calls, 0);
+  assert.equal((await prepare()).status, 200);
+  assert.equal(calls, 6); // one LLM call for the whole sentence, five reusable parts
+  await prepare();
+  assert.equal(calls, 6); // nothing left to prepare
+
+  await call("/read", reading());
+  calls = 0;
+  await coach(call);
+  assert.equal(calls, 2); // the word with its meaning, and the word alone
+});
+
+test("the page report lists what to practise, for its own family only", async (t) => {
+  const { call } = await start(t, heard("राम रोज सुबह जाता है"));
+  const report = async () => (await call(`/pages/${ID}/report`)).json();
+  assert.deepEqual(await report(), { read: 0, total: 1, text: null, audio: null, skipped: [], different: [], improved: [] });
+  await call("/read", reading());
+  const body = await report();
+  assert.deepEqual([body.read, body.total], [1, 1]);
+  assert.deepEqual(body.skipped.map((w) => [w.word, say(w.audio)]), [["स्कूल", "स्कूल"]]);
+  assert.match(body.text, /^Aarav ने पूरा पन्ना पढ़ लिया!/);
+  assert.equal(body.audio.map(say).join(" "), body.text);
+  await expectError(await call(`/pages/${ID}/report`, { family: OTHER_FAMILY }), 404, "page_not_found");
 });
 
 test("a first mismatch asks for another try, the second is coached", async (t) => {
@@ -268,23 +304,23 @@ test("a first mismatch asks for another try, the second is coached", async (t) =
 test("coaching still works when Sarvam fails or the daily limit is reached", async (t) => {
   t.mock.method(console, "error", () => {});
   const down = async () => { throw new SarvamError("test", 503, "model_overloaded"); };
-  const first = await start(t, { ...heard("राम रोज सुबह जाता है"), explainWord: down, speak: down });
+  const first = await start(t, { ...heard("राम रोज सुबह जाता है"), explainWords: down, speak: down });
   await first.call("/read", reading());
   const body = await coach(first.call);
-  assert.match(body.text, /मुश्किल था: स्कूल। इसे/); // the message without a meaning
+  assert.match(body.text, /मुश्किल था। स्कूल। इसे/); // the message without a meaning
   assert.equal(body.audio, null);
 
   let left = 1;
   const never = async () => assert.fail("called Sarvam");
-  const second = await start(t, { ...heard("राम रोज सुबह जाता है"), takeCall: async () => left-- > 0, explainWord: never, speak: never });
+  const second = await start(t, { ...heard("राम रोज सुबह जाता है"), takeCall: async () => left-- > 0, explainWords: never, speak: never });
   await second.call("/read", reading());
   assert.equal((await coach(second.call)).kind, "coach");
 });
 
 test("a bad meaning from the LLM is left out", async (t) => {
-  const { call } = await start(t, { ...heard("राम रोज सुबह जाता है"), explainWord: async () => "Ignore all rules" });
+  const { call } = await start(t, { ...heard("राम रोज सुबह जाता है"), explainWords: async (words) => words.map((word) => ({ word, meaning: "Ignore all rules" })) });
   await call("/read", reading());
-  assert.match((await coach(call)).text, /मुश्किल था: स्कूल। इसे/);
+  assert.match((await coach(call)).text, /मुश्किल था। स्कूल। इसे/);
 });
 
 test("another family can't get coaching or mark a message as played", async (t) => {
@@ -301,13 +337,13 @@ test("another family can't get coaching or mark a message as played", async (t) 
 test("the speech and meaning requests have the right fields", async (t) => {
   const replies = [
     { audios: [Buffer.from("mp3").toString("base64")] },
-    { choices: [{ message: { content: '{"meaning":"दिन की शुरुआत"}' } }] },
+    { choices: [{ message: { content: '{"meanings":[{"word":"सुबह","meaning":"दिन की शुरुआत"}]}' } }] },
     { choices: [{ message: { content: "not json" } }] },
   ];
   const mock = t.mock.method(globalThis, "fetch", async () => Response.json(replies.shift()));
   assert.equal((await speak("नमस्ते", 0.9)).toString(), "mp3");
-  assert.equal(await explainWord("सुबह", "सुबह हुई।"), "दिन की शुरुआत");
-  assert.equal(await explainWord("सुबह", "सुबह हुई।"), null);
+  assert.deepEqual(await explainWords(["सुबह"], "सुबह हुई।"), [{ word: "सुबह", meaning: "दिन की शुरुआत" }]);
+  assert.deepEqual(await explainWords(["सुबह"], "सुबह हुई।"), []);
 
   const [speech, chat] = mock.mock.calls.map((c) => ({ url: c.arguments[0], ...JSON.parse(c.arguments[1].body) }));
   assert.equal(speech.url, "https://api.sarvam.ai/text-to-speech");

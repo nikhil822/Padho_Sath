@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { getCoaching, getPage, sendReading } from "../api.js";
+import { getCoaching, getPage, prepareCoaching, sendReading } from "../api.js";
 import { useRecorder } from "../useRecorder.js";
 import CoachCard from "../components/CoachCard.jsx";
 import ErrorNotice from "../components/ErrorNotice.jsx";
@@ -63,6 +63,10 @@ export default function ReadScreen({ t, ready, pageId, onFinish }) {
   }, [ready, pageId]);
 
   const sentence = sentences?.[index];
+
+  useEffect(() => {
+    if (sentence) prepareCoaching(sentence.id);
+  }, [sentence?.id]);
 
   const recorder = useRecorder({
     onError: setError,

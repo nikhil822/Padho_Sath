@@ -80,7 +80,7 @@ export function createStore(db) {
 
     getSentences: (familyId, pageId) =>
       rows(
-        `select s.id, s.text, ${IS_READ} as read
+        `select s.id, s.text, c.name, ${IS_READ} as read
          from sentences s
          join pages p on p.id = s.page_id
          join children c on c.id = p.child_id
@@ -91,7 +91,8 @@ export function createStore(db) {
 
     getSentence: (familyId, sentenceId) =>
       first(
-        `select s.id, s.text, c.reading_lang
+        `select s.id, s.text, c.reading_lang, c.name,
+                (select coalesce(json_object_agg(m.word, m.meaning), '{}') from word_meanings m where m.sentence_id = s.id) as meanings
          from sentences s
          join pages p on p.id = s.page_id
          join children c on c.id = p.child_id
@@ -115,6 +116,7 @@ export function createStore(db) {
     getAttempt: (familyId, attemptId) =>
       first(
         `select a.id, a.outcomes, a.uncertain, s.id as "sentenceId", s.text, c.name,
+                (select coalesce(json_object_agg(m.word, m.meaning), '{}') from word_meanings m where m.sentence_id = s.id) as meanings,
                 (select b.outcomes from attempts b
                  where b.sentence_id = a.sentence_id and not b.uncertain
                    and b.created_at < a.created_at
@@ -145,17 +147,32 @@ export function createStore(db) {
       return row !== null;
     },
 
-    getSpeech: async (hash) => (await first("select audio from tts_cache where hash = $1", [hash]))?.audio ?? null,
+    // Returns a Map of hash -> MP3, for the ones we have.
+    getSpeech: async (hashes) =>
+      new Map((await rows("select hash, audio from tts_cache where hash = any($1)", [hashes])).map((r) => [r.hash, r.audio])),
     saveSpeech: (hash, audio) =>
       db.query("insert into tts_cache (hash, audio) values ($1, $2) on conflict do nothing", [hash, audio]),
 
-    getMeaning: async (sentenceId, word) =>
-      (await first("select meaning from word_meanings where sentence_id = $1 and word = $2", [sentenceId, word]))
-        ?.meaning ?? null,
-    saveMeaning: (sentenceId, word, meaning) =>
+    // meanings: { word: meaning }. An empty meaning means we asked, and got nothing good.
+    saveMeanings: (sentenceId, meanings) =>
       db.query(
-        "insert into word_meanings (sentence_id, word, meaning) values ($1, $2, $3) on conflict do nothing",
-        [sentenceId, word, meaning]
+        `insert into word_meanings (sentence_id, word, meaning)
+         select $1, word, meaning from unnest($2::text[], $3::text[]) as m (word, meaning)
+         on conflict do nothing`,
+        [sentenceId, Object.keys(meanings), Object.values(meanings)]
+      ),
+
+    // Clear readings of one page in time order, with each sentence's text.
+    getPageAttempts: (familyId, pageId) =>
+      rows(
+        `select s.id as "sentenceId", s.text, a.outcomes
+         from attempts a
+         join sentences s on s.id = a.sentence_id
+         join pages p on p.id = s.page_id
+         join children c on c.id = p.child_id
+         where c.family_id = $1 and p.id = $2 and not a.uncertain
+         order by s.position, a.created_at`,
+        [familyId, pageId]
       ),
 
     // For `npm run stats`: all families together, with no names.

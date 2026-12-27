@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { buildMessage, checkMeaning, chooseCoaching, needsMeaning } from "../src/lib/coaching.js";
+import { buildMessage, checkMeaning, chooseCoaching, needsMeaning, reusableParts, wordsToExplain } from "../src/lib/coaching.js";
 
 const text = "राम रोज़ सुबह स्कूल जाता है।";
 const o = (...outcomes) => outcomes.map((outcome) => ({ outcome, longPause: false }));
@@ -60,13 +60,24 @@ test("very common words are not explained", () => {
   assert.equal(needsMeaning("स्कूल"), true);
 });
 
-test("messages are short, complete and never unkind", () => {
+test("messages are made of short, kind parts", () => {
   const one = buildMessage({ name: "आरव", kind: "coach", words: [{ word: "सुबह", meaning: "दिन की शुरुआत" }] });
-  assert.equal(one, "आरव ने अच्छा पढ़ा, बस एक शब्द मुश्किल था: सुबह, यानी दिन की शुरुआत। इसे साथ में तीन बार बोलिए, फिर यह वाक्य दोबारा पढ़वाइए।");
-  const two = buildMessage({ name: "आरव", kind: "coach", words: [{ word: "रोज़", meaning: null }, { word: "सुबह", meaning: "दिन की शुरुआत" }] });
-  assert.match(two, /दो शब्द मुश्किल थे: रोज़, और सुबह, यानी दिन की शुरुआत।/);
-  for (const message of [one, two, buildMessage({ name: "आरव", kind: "praise", words: [] })]) {
-    assert.ok(message.split(/[।!]/).filter((s) => s.trim()).length <= 2);
-    assert.doesNotMatch(message, /गलत|ग़लत|खराब|देखिए|वर्तनी/);
-  }
+  assert.deepEqual(one, [
+    "आरव ने अच्छा पढ़ा! बस एक शब्द मुश्किल था।",
+    "सुबह। यानी, दिन की शुरुआत।",
+    "इसे साथ में तीन बार बोलिए, फिर यह वाक्य दोबारा पढ़वाइए।",
+  ]);
+  const two = buildMessage({ name: "आरव", kind: "coach", words: [{ word: "रोज़", meaning: "" }, { word: "सुबह", meaning: "दिन की शुरुआत" }] });
+  assert.equal(two.length, 4);
+  assert.equal(two[1], "रोज़।");
+  const praise = buildMessage({ name: "आरव", kind: "praise", words: [] });
+  assert.doesNotMatch([...one, ...two, ...praise].join(" "), /गलत|ग़लत|खराब|देखिए|वर्तनी/);
+
+  // Everything except the word parts can be prepared early.
+  const ready = reusableParts("आरव");
+  assert.deepEqual([...one, ...two, ...praise].filter((part) => !ready.includes(part)), [one[1], two[1], two[2]]);
+});
+
+test("only words worth explaining are sent to the LLM", () => {
+  assert.deepEqual(wordsToExplain("राम ने “राम” के 5 आम खाए।"), ["राम", "आम", "खाए"]);
 });

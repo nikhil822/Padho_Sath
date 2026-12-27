@@ -1,0 +1,60 @@
+import { useEffect, useState } from "react";
+import { getReport } from "../api.js";
+import ErrorNotice from "../components/ErrorNotice.jsx";
+import Notice from "../components/Notice.jsx";
+import PlayButton from "../components/PlayButton.jsx";
+import WordButtons from "../components/WordButtons.jsx";
+
+const LISTS = [
+  { key: "skipped", icon: "○" },
+  { key: "different", icon: "↻" },
+  { key: "improved", icon: "⭐" },
+];
+
+export default function ReportScreen({ t, ready, pageId, onReadAgain, onHome }) {
+  const [report, setReport] = useState(null);
+  const [error, setError] = useState(null);
+
+  useEffect(() => {
+    if (!ready) return;
+    let current = true;
+    getReport(pageId).then(
+      (reply) => current && setReport(reply),
+      (err) => current && setError(err.message)
+    );
+    return () => {
+      current = false;
+    };
+  }, [ready, pageId]);
+
+  if (error) return <ErrorNotice code={error} t={t} />;
+  if (!report) return <Notice icon="⏳" text={t.preparing} />;
+
+  return (
+    <div className="stack">
+      <h2>📋 {t.report}</h2>
+      <p className="report-count">{report.read === report.total ? "⭐" : "📖"} {report.read}/{report.total} {t.sentencesRead}</p>
+
+      {report.text ? (
+        <section className="coach">
+          <PlayButton sounds={report.audio ?? ["/voice/practiseTogether.mp3"]} label={t.listen} />
+          <p lang="hi" translate="no">{report.text}</p>
+        </section>
+      ) : (
+        <Notice icon="📖" text={t.nothingRead} />
+      )}
+
+      {LISTS.filter(({ key }) => report[key].length > 0).map(({ key, icon }) => (
+        <section key={key} className={`report-list ${key}`}>
+          <h3>{icon} {t.reportLists[key]}</h3>
+          <WordButtons words={report[key]} t={t} />
+        </section>
+      ))}
+
+      <div className="actions">
+        <button className="secondary" onClick={onReadAgain}>📖 {t.readPageAgain}</button>
+        <button className="primary" onClick={onHome}>🏠 {t.myPages}</button>
+      </div>
+    </div>
+  );
+}

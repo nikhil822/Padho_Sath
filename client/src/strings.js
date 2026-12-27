@@ -6,6 +6,15 @@ export const LANGUAGES = [
 
 export const STRINGS = {
   hi: {
+    report: "माता-पिता के लिए रिपोर्ट",
+    sentencesRead: "वाक्य पढ़े",
+    nothingRead: "अभी कोई वाक्य नहीं पढ़ा। पहले कुछ वाक्य पढ़ें।",
+    readPageAgain: "पन्ना फिर से पढ़ें",
+    reportLists: {
+      skipped: "छूटे हुए शब्द",
+      different: "ये शब्द अलग सुनाई दिए",
+      improved: "इन शब्दों में सुधार हुआ",
+    },
     listen: "सुनें",
     preparing: "माता-पिता के लिए संदेश तैयार हो रहा है…",
     retry: "चलो, यह वाक्य एक बार और पढ़ते हैं।",
@@ -68,6 +77,15 @@ export const STRINGS = {
     },
   },
   en: {
+    report: "Report for the parent",
+    sentencesRead: "sentences read",
+    nothingRead: "No sentences have been read yet. Read a few first.",
+    readPageAgain: "Read the page again",
+    reportLists: {
+      skipped: "Skipped words",
+      different: "Words that sounded different",
+      improved: "Words that got better",
+    },
     listen: "Listen",
     preparing: "Getting a message ready for the parent…",
     retry: "Let's read this sentence once more.",
