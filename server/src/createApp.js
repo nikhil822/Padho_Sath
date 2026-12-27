@@ -15,7 +15,7 @@ export function createApp({ express: expressFactory = express, clientOrigin, ...
   app.use(cors({ origin: clientOrigin || false }));
 
   app.get("/api/health", (req, res) => res.json({ ok: true }));
-  app.use("/api", perIp(120), requireFamily, express.json({ limit: "50kb" }));
+  app.use("/api", perIp(600), requireFamily, express.json({ limit: "50kb" }));
   app.use("/api/children", childrenRouter(deps));
   app.use("/api/pages", pagesRouter(deps));
   app.use("/api/read", readRouter(deps));

@@ -23,7 +23,13 @@ function fakeStore() {
     saved,
     addChild: async (c) => (saved.children.push(c), { id: ID, name: c.name }),
     getChild: async (family, id) => (mine(family, id) ? child : null),
-    addPage: async (p) => (mine(p.familyId, p.childId) ? (saved.pages.push(p), ID) : null),
+    findPage: async (family, id, key) => (mine(family, id) && saved.pages.some((p) => p.sourceKey === key) ? ID : null),
+    addPage: async (p) => {
+      if (!mine(p.familyId, p.childId)) return null;
+      if (p.sourceKey && saved.pages.some((old) => old.sourceKey === p.sourceKey)) return null;
+      saved.pages.push(p);
+      return ID;
+    },
     listPages: async () => [],
     getSentences: async (family, id) => (mine(family, id) ? [{ id: ID, text: "राम", read: false }] : []),
     getSentence: async (family, id) =>
@@ -128,17 +134,49 @@ test("the daily limit stops readings and photos", async (t) => {
   await expectError(await call("/pages/photo", photo()), 429, "daily_limit");
 });
 
-test("one visitor can't send more than 10 readings a minute", async (t) => {
+test("one family can send 10 readings a minute, without blocking others on the same network", async (t) => {
   const { call } = await start(t);
   for (let i = 0; i < 10; i++) assert.equal((await call("/read", reading())).status, 200);
   await expectError(await call("/read", reading()), 429, "too_many_requests");
+  // Not blocked: it gets as far as the "is this yours" check.
+  await expectError(await call("/read", reading({ family: OTHER_FAMILY })), 404, "sentence_not_found");
+});
+
+test("the same photo opens its page again without a paid call", async (t) => {
+  let calls = 0;
+  const { call, store } = await start(t, { takeCall: async () => ++calls });
+  const { photoHash } = await (await call("/pages/photo", photo())).json();
+  const json = { childId: ID, text: "राम आया।", photoHash };
+  assert.equal((await call("/pages", { json })).status, 201);
+  assert.equal(calls, 1);
+
+  assert.deepEqual(await (await call("/pages/photo", photo())).json(), { pageId: ID });
+  assert.equal(calls, 1);
+  assert.equal((await call("/pages", { json })).status, 200); // saved twice, still one page
+  assert.equal(store.saved.pages.length, 1);
+
+  assert.ok((await (await call("/pages/photo", photo({ size: 11 }))).json()).jobId); // a different photo
+  assert.equal(calls, 2);
+  await expectError(await call("/pages", { json: { ...json, photoHash: "sample" } }), 400, "bad_request");
+});
+
+test("the sample page is only added once", async (t) => {
+  const { call, store } = await start(t);
+  const json = { childId: ID, sample: true };
+  assert.equal((await call("/pages", { json })).status, 201);
+  const again = await call("/pages", { json });
+  assert.equal(again.status, 200);
+  assert.deepEqual(await again.json(), { id: ID });
+  assert.equal(store.saved.pages.length, 1);
 });
 
 test("a photo starts a job, and the job can be checked", async (t) => {
   const { call } = await start(t);
   const res = await call("/pages/photo", photo());
   assert.equal(res.status, 202);
-  assert.deepEqual(await res.json(), { jobId: "job-1" });
+  const body = await res.json();
+  assert.equal(body.jobId, "job-1");
+  assert.match(body.photoHash, /^[0-9a-f]{64}$/);
   assert.deepEqual(await (await call("/pages/photo/job-1")).json(), { status: "working" });
   await expectError(await call("/pages/photo/..%2F..%2Fx"), 404, "job_not_found");
 });

@@ -2,7 +2,7 @@ import { useState } from "react";
 import { addPage } from "../api.js";
 import ErrorNotice from "../components/ErrorNotice.jsx";
 
-export default function CheckTextScreen({ t, child, ready, text, onSaved }) {
+export default function CheckTextScreen({ t, child, ready, text, photoHash, onSaved }) {
   const [draft, setDraft] = useState(text);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState(null);
@@ -11,7 +11,7 @@ export default function CheckTextScreen({ t, child, ready, text, onSaved }) {
     setSaving(true);
     setError(null);
     try {
-      onSaved((await addPage(child.id, draft)).id);
+      onSaved((await addPage(child.id, draft, photoHash)).id);
     } catch (err) {
       setError(err.message);
       setSaving(false);

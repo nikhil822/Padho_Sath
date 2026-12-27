@@ -30,6 +30,17 @@ test("database queries", { skip: !url && "TEST_DATABASE_URL is not set" }, async
   assert.deepEqual(await store.getSentences(other, pageId), []);
   assert.equal(await store.getSentence(other, sentences[0].id), null);
 
+  // The same source gives one page per child, even if two requests arrive together.
+  const sibling = await store.addChild({ familyId, name: "Sibling", parentLang: "hi-IN" });
+  const twin = { ...page, childId: sibling.id, sourceKey: "sample" };
+  const added = await Promise.all([store.addPage(twin), store.addPage(twin)]);
+  const [twinId] = added.filter(Boolean);
+  assert.equal(added.filter(Boolean).length, 1);
+  assert.equal(await store.findPage(familyId, sibling.id, "sample"), twinId);
+  assert.equal(await store.findPage(other, sibling.id, "sample"), null);
+  assert.equal(await store.findPage(familyId, child.id, "sample"), null);
+  assert.ok(await store.addPage({ ...page, childId: sibling.id })); // no source: always a new page
+
   // An uncertain attempt doesn't mark the sentence as read.
   const [{ id }] = sentences;
   const word = (outcome) => ({ word: "राम", outcome, longPause: false });

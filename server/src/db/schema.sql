@@ -19,6 +19,9 @@ create table if not exists pages (
   created_at timestamptz not null default now()
 );
 create index if not exists pages_child on pages (child_id);
+-- A photo's fingerprint, or 'sample'. Stops the same page being added twice for a child.
+alter table pages add column if not exists source_key text;
+create unique index if not exists pages_source on pages (child_id, source_key);
 
 create table if not exists sentences (
   id uuid primary key default gen_random_uuid(),

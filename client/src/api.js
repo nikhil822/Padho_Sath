@@ -54,21 +54,23 @@ export const addChild = (name, parentLang) =>
 
 export const listPages = (childId) => request(`/pages?childId=${childId}`);
 export const getPage = (pageId) => request(`/pages/${pageId}`);
-export const addPage = (childId, text) => request("/pages", { json: { childId, text } });
+export const addPage = (childId, text, photoHash) => request("/pages", { json: { childId, text, photoHash } });
 export const addSamplePage = (childId) => request("/pages", { json: { childId, sample: true } });
 
 // Sends the photo, then keeps asking until its text is ready.
+// Returns { text, photoHash }, or { pageId } if this photo was added before.
 export async function readPhoto(childId, photo) {
   const form = new FormData();
   form.append("childId", childId);
   form.append("photo", photo, "page.jpg");
-  const { jobId } = await request("/pages/photo", { form, timeout: 90_000 });
+  const { pageId, jobId, photoHash } = await request("/pages/photo", { form, timeout: 90_000 });
+  if (pageId) return { pageId };
 
   const deadline = Date.now() + PHOTO_LIMIT_MS;
   while (Date.now() < deadline) {
     await wait(2500);
     const job = await request(`/pages/photo/${jobId}`);
-    if (job.status === "done") return job.text;
+    if (job.status === "done") return { text: job.text, photoHash };
     if (job.status === "failed") throw new Error("photo_unreadable");
   }
   throw new Error("photo_unreadable");

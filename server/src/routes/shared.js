@@ -14,10 +14,16 @@ export function requireFamily(req, res, next) {
   next();
 }
 
-export const perIp = (limit) =>
+// Requests a minute from one network. Kept high, because a whole classroom can share one IP address.
+export const perIp = (limit) => limiter({ limit });
+
+// Requests a minute from one family. Use after requireFamily.
+export const perFamily = (limit) => limiter({ limit, keyGenerator: (req) => req.familyId });
+
+const limiter = (options) =>
   rateLimit({
+    ...options,
     windowMs: 60_000,
-    limit,
     standardHeaders: true,
     legacyHeaders: false,
     handler: (req, res) => fail(res, 429, "too_many_requests"),

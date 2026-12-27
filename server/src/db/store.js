@@ -1,4 +1,4 @@
-// Every database query is here. Each one checks family_id, so one family can't see another's data.
+// Every database query is here. Anything a family asks for by ID is checked against its family_id.
 import { readFileSync } from "node:fs";
 
 const schema = readFileSync(new URL("./schema.sql", import.meta.url), "utf8");
@@ -35,12 +35,25 @@ export function createStore(db) {
     getChild: (familyId, childId) =>
       first("select id, name, reading_lang from children where family_id = $1 and id = $2", [familyId, childId]),
 
+    // The page already made from this photo (or the sample), if there is one.
+    async findPage(familyId, childId, sourceKey) {
+      const row = await first(
+        `select p.id from pages p
+         join children c on c.id = p.child_id
+         where c.family_id = $1 and c.id = $2 and p.source_key = $3`,
+        [familyId, childId, sourceKey]
+      );
+      return row?.id ?? null;
+    },
+
     // One statement, so a page is never saved without its sentences.
-    async addPage({ familyId, childId, title, sentences }) {
+    // Returns null if the child isn't in this family, or already has a page with this sourceKey.
+    async addPage({ familyId, childId, title, sentences, sourceKey = null }) {
       const row = await first(
         `with page as (
-           insert into pages (child_id, title)
-           select id, $3 from children where family_id = $1 and id = $2
+           insert into pages (child_id, title, source_key)
+           select id, $3, $5 from children where family_id = $1 and id = $2
+           on conflict (child_id, source_key) do nothing
            returning id
          ), lines as (
            insert into sentences (page_id, position, text)
@@ -48,7 +61,7 @@ export function createStore(db) {
            from page, unnest($4::text[]) with ordinality as line (text, position)
          )
          select id from page`,
-        [familyId, childId, title, sentences]
+        [familyId, childId, title, sentences, sourceKey]
       );
       return row?.id ?? null;
     },
@@ -86,6 +99,7 @@ export function createStore(db) {
         [familyId, sentenceId]
       ),
 
+    // The caller has already checked the sentence with getSentence.
     async addAttempt(sentenceId, { words, uncertain, accuracy }) {
       // Only outcomes are kept. The words themselves are already in `sentences`.
       const outcomes = words.map(({ outcome, longPause }) => ({ outcome, longPause }));

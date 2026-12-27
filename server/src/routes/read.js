@@ -1,14 +1,14 @@
 import { Router } from "express";
 import { compareReading } from "../lib/compareReading.js";
 import { toOutcomes } from "../lib/outcomes.js";
-import { fail, isId, perIp, uploadOne } from "./shared.js";
+import { fail, isId, perFamily, perIp, uploadOne } from "./shared.js";
 
 const AUDIO_TYPE = /^(audio\/[\w.+-]+|video\/(webm|mp4))$/;
 
 export function readRouter({ store, transcribe, takeCall }) {
   const router = Router();
 
-  router.post("/", perIp(10), uploadOne("audio", 5), async (req, res) => {
+  router.post("/", perIp(100), perFamily(10), uploadOne("audio", 5), async (req, res) => {
     // Every sentence belongs to a child, and a child can't be added without consent.
     const id = req.body?.sentenceId;
     const sentence = isId(id) && (await store.getSentence(req.familyId, id));

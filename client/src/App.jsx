@@ -57,6 +57,7 @@ export default function App() {
         child={child}
         ready={ready}
         text={view.text}
+        photoHash={view.photoHash}
         onSaved={(pageId) => open({ screen: "read", pageId }, { replace: true })}
       />
     );
@@ -69,7 +70,7 @@ export default function App() {
         child={child}
         ready={ready}
         onOpenPage={(pageId) => open({ screen: "read", pageId })}
-        onCheckText={(text) => open({ screen: "check", text })}
+        onCheckText={(text, photoHash) => open({ screen: "check", text, photoHash })}
         onChildLost={() => saveChild(null)}
       />
     );

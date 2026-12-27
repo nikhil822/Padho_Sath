@@ -42,7 +42,12 @@ export default function PagesScreen({ t, child, ready, onOpenPage, onCheckText, 
   function choosePhoto(event) {
     const file = event.target.files[0];
     event.target.value = ""; // so the same photo can be chosen again
-    if (file) run("photo", async () => onCheckText(await readPhoto(child.id, await shrinkPhoto(file))));
+    if (!file) return;
+    run("photo", async () => {
+      const { pageId, text, photoHash } = await readPhoto(child.id, await shrinkPhoto(file));
+      if (pageId) onOpenPage(pageId);
+      else onCheckText(text, photoHash);
+    });
   }
 
   const disabled = !ready || busy !== null;
