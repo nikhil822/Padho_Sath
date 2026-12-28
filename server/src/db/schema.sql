@@ -63,3 +63,26 @@ create table if not exists daily_usage (
   day date primary key, -- India time
   calls int not null
 );
+
+-- Hard words that come back after 1, 3 and 7 days (stage 0, 1 and 2).
+create table if not exists word_reviews (
+  id uuid primary key default gen_random_uuid(),
+  child_id uuid not null references children (id) on delete cascade,
+  word text not null,
+  sentence_id uuid not null references sentences (id) on delete cascade,
+  stage int not null default 0,
+  next_review date not null, -- India time
+  done boolean not null default false,
+  created_at timestamptz not null default now(),
+  unique (child_id, word)
+);
+
+create table if not exists review_results (
+  id uuid primary key default gen_random_uuid(),
+  review_id uuid not null references word_reviews (id) on delete cascade,
+  stage int not null, -- the stage before this result
+  outcome text not null,
+  is_demo boolean not null, -- done with the "skip to tomorrow" button
+  created_at timestamptz not null default now()
+);
+create index if not exists review_results_review on review_results (review_id);

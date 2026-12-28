@@ -24,8 +24,13 @@ function fakeStore() {
   const saved = { attempts: [], pages: [], children: [], coached: [], played: [] };
   const speech = new Map();
   const meanings = {};
+  const reviews = { due: [], plans: [] };
   return {
     saved,
+    reviews,
+    getReadingHistory: async () => ({ before: saved.attempts.filter((a) => !a.uncertain).at(-1)?.words ?? null, due: reviews.due }),
+    saveReviews: async (plan) => Boolean(reviews.plans.push(plan)),
+    getReviews: async (childId, skip) => ({ sentences: [], due: 0, waiting: skip, learned: 0 }),
     addChild: async (c) => (saved.children.push(c), { id: ID, name: c.name }),
     getChild: async (family, id) => (mine(family, id) ? child : null),
     findPage: async (family, id, key) => (mine(family, id) && saved.pages.some((p) => p.sourceKey === key) ? ID : null),
@@ -38,7 +43,7 @@ function fakeStore() {
     listPages: async () => [],
     getSentences: async (family, id) => (mine(family, id) ? [{ id: ID, name: "Aarav", text: SENTENCE, read: saved.attempts.some((a) => !a.uncertain) }] : []),
     getSentence: async (family, id) =>
-      mine(family, id) ? { id: ID, name: "Aarav", text: SENTENCE, reading_lang: "hi-IN", meanings: { ...meanings } } : null,
+      mine(family, id) ? { id: ID, childId: ID, name: "Aarav", text: SENTENCE, reading_lang: "hi-IN", meanings: { ...meanings } } : null,
     addAttempt: async (id, result) => (saved.attempts.push(result), ID),
     getAttempt: async (family, id) => {
       const result = saved.attempts.at(-1);
@@ -177,7 +182,7 @@ test("the same photo opens its page again without a paid call", async (t) => {
   assert.equal((await call("/pages", { json })).status, 200); // saved twice, still one page
   assert.equal(store.saved.pages.length, 1);
 
-  assert.ok((await (await call("/pages/photo", photo({ size: 11 }))).json()).jobId); // a different photo
+  assert.ok((await (await call("/pages/photo", photo({ size: 11 }))).json()).jobIds); // a different photo
   assert.equal(calls, 2);
   await expectError(await call("/pages", { json: { ...json, photoHash: "sample" } }), 400, "bad_request");
 });
@@ -197,10 +202,35 @@ test("a photo starts a job, and the job can be checked", async (t) => {
   const res = await call("/pages/photo", photo());
   assert.equal(res.status, 202);
   const body = await res.json();
-  assert.equal(body.jobId, "job-1");
+  assert.deepEqual(body.jobIds, ["job-1"]);
   assert.match(body.photoHash, /^[0-9a-f]{64}$/);
   assert.deepEqual(await (await call("/pages/photo/job-1")).json(), { status: "working" });
   await expectError(await call("/pages/photo/..%2F..%2Fx"), 404, "job_not_found");
+});
+
+test("several photos are read as one lesson, in order", async (t) => {
+  let calls = 0;
+  const sent = [];
+  const { call } = await start(t, {
+    takeCall: async () => ++calls,
+    startPageJob: async ({ photo }) => (sent.push(photo.length), `job-${photo.length}`),
+  });
+  const lesson = (...sizes) => {
+    const body = new FormData();
+    body.append("childId", ID);
+    for (const size of sizes) body.append("photo", new Blob([new Uint8Array(size)], { type: "image/jpeg" }), "p.jpg");
+    return { method: "POST", body };
+  };
+  const { jobIds, photoHash } = await (await call("/pages/photo", lesson(3, 1, 2))).json();
+  assert.deepEqual(jobIds, ["job-3", "job-1", "job-2"]);
+  assert.equal(calls, 3); // each photo is paid for
+
+  await call("/pages", { json: { childId: ID, text: "राम आया।", photoHash } });
+  assert.deepEqual(await (await call("/pages/photo", lesson(3, 1, 2))).json(), { pageId: ID });
+  assert.equal(calls, 3);
+  assert.ok((await (await call("/pages/photo", lesson(1, 2, 3))).json()).jobIds); // another order is another lesson
+  await expectError(await call("/pages/photo", lesson(1, 1, 1, 1, 1, 1)), 400, "bad_upload");
+  assert.equal(sent.length, 6);
 });
 
 test("checked text or the sample page is saved as sentences", async (t) => {
@@ -212,7 +242,7 @@ test("checked text or the sample page is saved as sentences", async (t) => {
   assert.equal(store.saved.pages[1].sentences.length, 5);
 
   await expectError(await call("/pages", { json: { childId: ID, text: " । " } }), 400, "text_missing");
-  await expectError(await call("/pages", { json: { childId: ID, text: "अ".repeat(5001) } }), 400, "text_too_long");
+  await expectError(await call("/pages", { json: { childId: ID, text: "अ".repeat(12_001) } }), 400, "text_too_long");
   await expectError(await call("/pages", { json: { childId: ID, text: "राम।" }, family: OTHER_FAMILY }), 404, "child_not_found");
   await expectError(await call("/pages", { method: "POST" }), 404, "child_not_found");
 });
@@ -315,6 +345,36 @@ test("coaching still works when Sarvam fails or the daily limit is reached", asy
   const second = await start(t, { ...heard("राम रोज सुबह जाता है"), takeCall: async () => left-- > 0, explainWords: never, speak: never });
   await second.call("/read", reading());
   assert.equal((await coach(second.call)).kind, "coach");
+});
+
+test("a reading saves hard words and moves due words on", async (t) => {
+  const { call, store } = await start(t, heard("राम रोज सुबह जाता है"));
+  store.reviews.due.push({ id: "r1", word: "सुबह", stage: 0 });
+  const body = await (await call("/read", reading())).json();
+  assert.deepEqual(body.reviews, [{ word: "सुबह", days: 3, done: false }]);
+  const [plan] = store.reviews.plans;
+  assert.deepEqual([plan.hard, plan.skip, plan.results[0].outcome], [["स्कूल"], 0, "correct"]);
+});
+
+test("an uncertain reading changes no reviews, and a review problem never loses a reading", async (t) => {
+  const quiet = await start(t, heard(""));
+  quiet.store.reviews.due.push({ id: "r1", word: "सुबह", stage: 0 });
+  assert.deepEqual((await (await quiet.call("/read", reading())).json()).reviews, []);
+  assert.deepEqual([quiet.store.reviews.plans[0].results, quiet.store.reviews.plans[0].hard], [[], []]);
+
+  t.mock.method(console, "error", () => {});
+  const broken = await start(t, heard("राम रोज सुबह जाता है"));
+  broken.store.saveReviews = broken.store.getReadingHistory = async () => { throw new Error("database"); };
+  const res = await broken.call("/read", reading());
+  assert.equal(res.status, 200);
+  assert.equal((await res.json()).attemptId, ID);
+});
+
+test("due words are listed for their own family, and the demo skip is limited", async (t) => {
+  const { call } = await start(t);
+  const waiting = async (skip) => (await (await call(`/reviews?childId=${ID}&skip=${skip}`)).json()).waiting;
+  assert.deepEqual([await waiting(2), await waiting(-1), await waiting(999), await waiting("x")], [2, 0, 0, 0]);
+  await expectError(await call(`/reviews?childId=${ID}`, { family: OTHER_FAMILY }), 404, "child_not_found");
 });
 
 test("a bad meaning from the LLM is left out", async (t) => {

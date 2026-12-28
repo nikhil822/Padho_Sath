@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from "react";
-import { getCoaching, getPage, prepareCoaching, sendReading } from "../api.js";
+import { getCoaching, prepareCoaching, sendReading } from "../api.js";
 import { useRecorder } from "../useRecorder.js";
 import CoachCard from "../components/CoachCard.jsx";
 import ErrorNotice from "../components/ErrorNotice.jsx";
 import Notice from "../components/Notice.jsx";
+import ReviewSteps from "../components/ReviewSteps.jsx";
 import WordResults from "../components/WordResults.jsx";
 
 const LOADING = "loading";
@@ -36,7 +37,8 @@ function ResultNotices({ result, coaching, t }) {
   );
 }
 
-export default function ReadScreen({ t, ready, pageId, onFinish }) {
+// load: returns { sentences }, from a page or from the words due for review.
+export default function ReadScreen({ t, ready, load, skip, finishLabel, onFinish }) {
   const [sentences, setSentences] = useState(null);
   const [index, setIndex] = useState(0);
   const [sending, setSending] = useState(false);
@@ -48,7 +50,7 @@ export default function ReadScreen({ t, ready, pageId, onFinish }) {
   useEffect(() => {
     if (!ready) return;
     let current = true;
-    getPage(pageId).then(
+    load().then(
       (page) => {
         if (!current) return;
         setSentences(page.sentences);
@@ -60,7 +62,7 @@ export default function ReadScreen({ t, ready, pageId, onFinish }) {
     return () => {
       current = false;
     };
-  }, [ready, pageId]);
+  }, [ready]); // App gives each page its own key, so `load` never changes
 
   const sentence = sentences?.[index];
 
@@ -73,7 +75,7 @@ export default function ReadScreen({ t, ready, pageId, onFinish }) {
     onDone: async (audio) => {
       setSending(true);
       try {
-        const reading = await sendReading(sentence.id, audio);
+        const reading = await sendReading(sentence.id, audio, skip);
         setResult(reading);
         if (!reading.uncertain) coach(reading.attemptId);
       } catch (err) {
@@ -126,7 +128,7 @@ export default function ReadScreen({ t, ready, pageId, onFinish }) {
       <nav className="steps" aria-label={t.sentence}>
         <button onClick={() => move(-1)} disabled={busy || index === 0} aria-label={t.previous}>◀</button>
         <span>{index + 1} / {sentences.length}</span>
-        <button onClick={() => (last ? onFinish() : move(1))} disabled={busy} aria-label={last ? t.finish : t.next}>
+        <button onClick={() => (last ? onFinish() : move(1))} disabled={busy} aria-label={last ? finishLabel : t.next}>
           {last ? "🏁" : "▶"}
         </button>
       </nav>
@@ -140,12 +142,13 @@ export default function ReadScreen({ t, ready, pageId, onFinish }) {
       </section>
 
       {result && <ResultNotices result={result} coaching={coaching} t={t} />}
+      {result?.reviews?.length > 0 && <ReviewSteps reviews={result.reviews} t={t} />}
       {error && <ErrorNotice code={error} t={t} />}
 
       <div className="actions">
         {result && !result.uncertain && (
           <button className="secondary" onClick={() => (last ? onFinish() : move(1))} disabled={busy}>
-            {last ? `🏁 ${t.finish}` : `▶ ${t.next}`}
+            {last ? `🏁 ${finishLabel}` : `▶ ${t.next}`}
           </button>
         )}
         <button

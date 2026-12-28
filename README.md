@@ -17,10 +17,12 @@ Many children practise reading at home with a parent who can't read the book the
 | Read a Hindi sentence aloud and see how each word went | Working |
 | App in Hindi or English | Working |
 | Add a page by taking a photo of a schoolbook | Working |
+| Add a lesson of up to 5 photos at once | Working |
 | Save pages and progress | Working |
-| Spoken coaching for the parent, in Hindi | Built, being tested on phones |
-| Spoken report for the parent after each page | Built, being tested on phones |
-| Retelling the page, and word reviews after 1, 3 and 7 days | Planned |
+| Spoken coaching for the parent, in Hindi | Working |
+| Spoken report for the parent after each page | Working |
+| Hard words come back after 1, 3 and 7 days | Built, being tested on phones |
+| Retelling the page | Planned |
 
 ## How a reading works
 
@@ -50,6 +52,14 @@ At the end of a page, a spoken report tells the parent how many sentences were r
 
 An unclear reading is never coached. If 105B or Bulbul fails, the parent still gets a recorded message.
 
+## How hard words come back
+
+1. A word is saved for review when it is missed, or sounds different twice in a row. Very common words, such as "है", are left out.
+2. It comes back the next day, inside the sentence it came from. Read correctly, it comes back 3 days later, then 7 days after that, and then counts as learned.
+3. If it is missed again, it starts over. An unclear reading changes nothing.
+
+Every reading counts, so reading the page again on the day a word is due is also a review. The "Demo: skip to tomorrow" button shows the schedule without waiting, and demo results are left out of our numbers.
+
 ## Architecture
 
 ```
@@ -66,7 +76,7 @@ Phone browser (React)  ->  Express server  ->  Sarvam Document AI (page photo to
 | `server/src/routes/` | API routes |
 | `server/src/sarvam/` | The only code that calls Sarvam |
 | `server/src/db/` | Tables and every database query |
-| `server/src/lib/` | Word comparison, outcomes, coaching rules, the page report and splitting a page into sentences |
+| `server/src/lib/` | Word comparison, outcomes, coaching rules, the page report, the review schedule and splitting a page into sentences |
 | `server/test/` | Tests, which never call Sarvam |
 
 ## Sarvam products used
@@ -111,7 +121,7 @@ Open http://localhost:5173. Browsers only allow the microphone on `localhost` or
 
 Run the tests with `npm test` in `server/`. They use no Sarvam credits. To include the database tests, set `TEST_DATABASE_URL` to an empty test database.
 
-`npm run stats` shows how often a word that needed work was correct on the next try, and how often parents played the message.
+`npm run stats` shows how often a word that needed work was correct on the next try, how often parents played the message, and next-day recall: how many hard words were correct at their first review.
 
 `npm run clips` records the app's fixed messages again. Run it after changing the voice in `server/src/sarvam/tts.js`. It costs about ₹3.
 
@@ -127,4 +137,5 @@ Not measured yet. We will publish results from real readings here, including fal
 - A child who skips more than half a sentence is asked to read again, and isn't shown the missed words.
 - Spoken messages are in Hindi only for now, even when the app is in English.
 - A word meaning can sometimes be poor. In a check of 28 words, about 2 were.
+- A review shows a word inside its sentence, so the rest of the sentence can give a hint.
 - The free server sleeps when unused, so the first visit can take about a minute.

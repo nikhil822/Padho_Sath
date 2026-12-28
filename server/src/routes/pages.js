@@ -4,38 +4,52 @@ import { samplePage } from "../lib/samplePage.js";
 import { splitSentences } from "../lib/pageText.js";
 import { pageReport, reportMessage } from "../lib/report.js";
 import { complete, createSpeech, messagePieces, wordPieces } from "../lib/speech.js";
-import { fail, isId, perFamily, perIp, uploadOne } from "./shared.js";
+import { fail, isId, perFamily, perIp, uploadMany } from "./shared.js";
 
 const PHOTO_TYPES = ["image/jpeg", "image/png"];
 const JOB_ID = /^[\w-]{1,64}$/;
 const PHOTO_HASH = /^[0-9a-f]{64}$/;
-const MAX_TEXT = 5000; // characters
-const MAX_SENTENCES = 60;
+const MAX_PHOTOS = 5; // in one lesson
+const MAX_TEXT = 12_000; // characters
+const MAX_SENTENCES = 150;
 const MAX_REPORT_WORDS = 8; // in each list
+
+const sha256 = (data) => createHash("sha256").update(data).digest("hex");
+
+// One fingerprint for a lesson. The same photos in the same order give the same one.
+function fingerprint(files) {
+  const hashes = files.map((file) => sha256(file.buffer));
+  return hashes.length === 1 ? hashes[0] : sha256(hashes.join());
+}
 
 export function pagesRouter({ store, takeCall, startPageJob, getPageJob, speak }) {
   const router = Router();
   const speech = createSpeech({ store, takeCall, speak });
 
-  router.post("/photo", perIp(50), perFamily(5), uploadOne("photo", 10), async (req, res) => {
+  // One to five photos, in reading order. They become one page.
+  router.post("/photo", perIp(50), perFamily(5), uploadMany("photo", 10, MAX_PHOTOS), async (req, res) => {
     const { childId } = req.body ?? {};
     const child = isId(childId) && (await store.getChild(req.familyId, childId));
     if (!child) return fail(res, 404, "child_not_found");
-    if (!req.file?.size || !PHOTO_TYPES.includes(req.file.mimetype)) return fail(res, 400, "photo_missing");
+    const files = req.files ?? [];
+    if (!files.length || !files.every((f) => f.size && PHOTO_TYPES.includes(f.mimetype))) return fail(res, 400, "photo_missing");
 
-    // The same photo again: open its page instead of paying to read it twice.
-    const photoHash = createHash("sha256").update(req.file.buffer).digest("hex");
+    // The same photos again: open their page instead of paying to read them twice.
+    const photoHash = fingerprint(files);
     const pageId = await store.findPage(req.familyId, childId, photoHash);
     if (pageId) return res.json({ pageId });
 
-    if (!(await takeCall())) return fail(res, 429, "daily_limit");
+    // Each photo is one paid call.
+    for (const _ of files) {
+      if (!(await takeCall())) return fail(res, 429, "daily_limit");
+    }
 
-    const jobId = await startPageJob({
-      photo: req.file.buffer,
-      mimeType: req.file.mimetype,
-      language: child.reading_lang,
-    });
-    res.status(202).json({ jobId, photoHash });
+    const jobIds = await Promise.all(
+      files.map((file) =>
+        startPageJob({ photo: file.buffer, mimeType: file.mimetype, language: child.reading_lang })
+      )
+    );
+    res.status(202).json({ jobIds, photoHash });
   });
 
   router.get("/photo/:jobId", async (req, res) => {

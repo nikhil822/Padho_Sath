@@ -1,18 +1,26 @@
 import { useEffect, useState } from "react";
-import { addSamplePage, listPages, readPhoto } from "../api.js";
+import { addSamplePage, getReviews, listPages, readPhotos } from "../api.js";
 import { shrinkPhoto } from "../shrinkPhoto.js";
 import ErrorNotice from "../components/ErrorNotice.jsx";
 import Notice from "../components/Notice.jsx";
+import PhotoTray from "../components/PhotoTray.jsx";
+import ReviewPanel from "../components/ReviewPanel.jsx";
 
-export default function PagesScreen({ t, child, ready, onOpenPage, onOpenReport, onCheckText, onChildLost }) {
+const MAX_PHOTOS = 5; // in one lesson. The server checks this too.
+
+export default function PagesScreen({ t, child, ready, skip, onSkip, onReview, onOpenPage, onOpenReport, onCheckText, onChildLost }) {
   const [pages, setPages] = useState(null);
-  const [busy, setBusy] = useState(null); // null | "photo" | "sample"
+  const [reviews, setReviews] = useState(null);
+  const [photos, setPhotos] = useState([]); // chosen for the next lesson, not sent yet
+  const [problem, setProblem] = useState(null); // the number of a photo that couldn't be read
+  const [busy, setBusy] = useState(null); // null | "shrinking" | "reading" | "sample"
   const [error, setError] = useState(null);
 
   function showError(err) {
     // The server no longer knows this child, so set up again.
     if (err.message === "child_not_found") return onChildLost();
     setError(err.message);
+    if (err.message === "photo_unreadable") setProblem(err.photo ?? null);
   }
 
   useEffect(() => {
@@ -27,9 +35,22 @@ export default function PagesScreen({ t, child, ready, onOpenPage, onOpenReport,
     };
   }, [ready, child.id]);
 
+  useEffect(() => {
+    if (!ready) return;
+    let current = true;
+    getReviews(child.id, skip).then(
+      (reply) => current && setReviews(reply),
+      (err) => current && showError(err)
+    );
+    return () => {
+      current = false;
+    };
+  }, [ready, child.id, skip]);
+
   async function run(kind, work) {
     setBusy(kind);
     setError(null);
+    setProblem(null);
     try {
       await work();
     } catch (err) {
@@ -39,16 +60,33 @@ export default function PagesScreen({ t, child, ready, onOpenPage, onOpenReport,
     }
   }
 
-  function choosePhoto(event) {
-    const file = event.target.files[0];
+  function choosePhotos(event) {
+    const files = [...event.target.files];
     event.target.value = ""; // so the same photo can be chosen again
-    if (!file) return;
-    run("photo", async () => {
-      const { pageId, text, photoHash } = await readPhoto(child.id, await shrinkPhoto(file));
+    if (!files.length) return;
+    run("shrinking", async () => {
+      const room = MAX_PHOTOS - photos.length;
+      // One at a time: big photos together could use up a phone's memory.
+      for (const file of files.slice(0, room)) {
+        const small = await shrinkPhoto(file);
+        setPhotos((chosen) => [...chosen, small]);
+      }
+      if (files.length > room) throw new Error("too_many_photos");
+    });
+  }
+
+  function changePhotos(next) {
+    setPhotos(next);
+    setProblem(null);
+    setError(null);
+  }
+
+  const readLesson = () =>
+    run("reading", async () => {
+      const { pageId, text, photoHash } = await readPhotos(child.id, photos);
       if (pageId) onOpenPage(pageId);
       else onCheckText(text, photoHash);
     });
-  }
 
   const disabled = !ready || busy !== null;
 
@@ -56,20 +94,34 @@ export default function PagesScreen({ t, child, ready, onOpenPage, onOpenReport,
     <div className="stack">
       <h2>{t.hello} <span translate="no">{child.name}</span> 👋</h2>
 
-      <label className={`primary ${disabled ? "disabled" : ""}`}>
-        📷 {t.addPhoto}
-        <input type="file" accept="image/*" className="hidden-input" onChange={choosePhoto} disabled={disabled} />
-      </label>
-      <button
-        className="secondary"
-        disabled={disabled}
-        onClick={() => run("sample", async () => onOpenPage((await addSamplePage(child.id)).id))}
-      >
-        📄 {t.useSample}
-      </button>
+      {photos.length > 0 && (
+        <PhotoTray photos={photos} problem={problem} disabled={disabled} onChange={changePhotos} t={t} />
+      )}
+      {photos.length < MAX_PHOTOS && (
+        <label className={`${photos.length ? "secondary" : "primary"} ${disabled ? "disabled" : ""}`}>
+          📷 {photos.length ? t.addAnotherPhoto : t.addPhoto}
+          <input type="file" accept="image/*" multiple className="hidden-input" onChange={choosePhotos} disabled={disabled} />
+        </label>
+      )}
+      {photos.length > 0 && (
+        <button className="primary" onClick={readLesson} disabled={disabled}>✅ {t.readPhotos}</button>
+      )}
+      {photos.length === 0 && (
+        <button
+          className="secondary"
+          disabled={disabled}
+          onClick={() => run("sample", async () => onOpenPage((await addSamplePage(child.id)).id))}
+        >
+          📄 {t.useSample}
+        </button>
+      )}
 
-      {busy === "photo" && <Notice icon="⏳" text={t.readingPhoto} voice="readingPhoto" listen={t.listen} />}
+      {busy === "reading" && <Notice icon="⏳" text={t.readingPhoto} voice="readingPhoto" listen={t.listen} />}
       {error && <ErrorNotice code={error} t={t} />}
+
+      {reviews && photos.length === 0 && (
+        <ReviewPanel reviews={reviews} skip={skip} disabled={disabled} onStart={onReview} onSkip={onSkip} t={t} />
+      )}
 
       {pages?.length > 0 && (
         <>

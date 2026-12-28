@@ -17,6 +17,9 @@ const clips = {
   noSpeech: t.noSpeech,
   retry: t.retry,
   practiseTogether: t.practiseTogether,
+  reviewsDue: t.reviewsDue,
+  reviewsWaiting: t.reviewsWaiting,
+  reviewsDone: t.reviewsDone,
   ...Object.fromEntries(Object.entries(t.errors).map(([code, text]) => [`error-${code}`, text])),
 };
 

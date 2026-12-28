@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { waitForServer } from "./api.js";
+import { getPage, getReviews, waitForServer } from "./api.js";
 import { STRINGS } from "./strings.js";
 import { useHistory } from "./useHistory.js";
 import LanguageSwitch from "./components/LanguageSwitch.jsx";
@@ -18,6 +18,7 @@ export default function App() {
   const [lang, setLang] = useState(() => (localStorage.getItem(LANGUAGE_KEY) === "en" ? "en" : "hi"));
   const [child, setChild] = useState(() => JSON.parse(localStorage.getItem(CHILD_KEY)));
   const [server, setServer] = useState("checking"); // checking | waking | ready | down
+  const [skip, setSkip] = useState(0); // days moved ahead by the demo button, until the app is reloaded
   const [view, open] = useHistory(HOME);
   const t = STRINGS[lang];
   const ready = server === "ready";
@@ -69,9 +70,32 @@ export default function App() {
         key={pageId}
         t={t}
         ready={ready}
-        pageId={pageId}
+        load={() => getPage(pageId)}
+        skip={skip}
+        finishLabel={t.finish}
         onFinish={() => open({ screen: "report", pageId }, { replace: true })}
       />
+    );
+  } else if (view.screen === "review") {
+    screen = (
+      <ReadScreen
+        key="review"
+        t={t}
+        ready={ready}
+        load={() => getReviews(child.id, skip)}
+        skip={skip}
+        finishLabel={t.finishReview}
+        onFinish={() => open({ screen: "reviewed" }, { replace: true })}
+      />
+    );
+  } else if (view.screen === "reviewed") {
+    screen = (
+      <div className="stack">
+        <Notice icon="🎉" text={t.reviewsDone} voice="reviewsDone" listen={t.listen} />
+        <div className="actions">
+          <button className="primary" onClick={() => window.history.back()}>🏠 {t.myPages}</button>
+        </div>
+      </div>
     );
   } else if (view.screen === "report") {
     const { pageId } = view;
@@ -90,6 +114,9 @@ export default function App() {
         t={t}
         child={child}
         ready={ready}
+        skip={skip}
+        onSkip={() => setSkip(skip + 1)}
+        onReview={() => open({ screen: "review" })}
         onOpenPage={(pageId) => open({ screen: "read", pageId })}
         onOpenReport={(pageId) => open({ screen: "report", pageId })}
         onCheckText={(text, photoHash) => open({ screen: "check", text, photoHash })}

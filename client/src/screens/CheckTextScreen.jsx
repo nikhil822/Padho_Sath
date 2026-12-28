@@ -31,7 +31,7 @@ export default function CheckTextScreen({ t, child, ready, text, photoHash, onSa
         lang="hi"
         translate="no"
         value={draft}
-        maxLength={5000}
+        maxLength={12000}
         onChange={(e) => setDraft(e.target.value)}
       />
       {error && <ErrorNotice code={error} t={t} />}

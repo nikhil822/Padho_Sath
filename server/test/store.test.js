@@ -88,6 +88,44 @@ test("database queries", { skip: !url && "TEST_DATABASE_URL is not set" }, async
   assert.match(saved[0].day, /^\d{4}-\d\d-\d\d$/);
 });
 
+test("review words in the database", { skip: !url && "TEST_DATABASE_URL is not set" }, async (t) => {
+  const { store, close } = connect(url);
+  t.after(close);
+  await store.setUp();
+  const familyId = randomUUID();
+  const { id: childId } = await store.addChild({ familyId, name: "Test", parentLang: "hi-IN" });
+  const pageId = await store.addPage({ familyId, childId, title: "x", sentences: ["राम सुबह आया।", "सुबह हुई।"] });
+  const [{ id: sentenceId }, { id: second }] = await store.getSentences(familyId, pageId);
+  const words = ["राम", "सुबह", "आया"];
+  const history = (skip, id = sentenceId) => store.getReadingHistory({ childId, sentenceId: id, words, skip });
+  const save = (plan) => store.saveReviews({ childId, sentenceId, skip: 0, results: [], hard: [], ...plan });
+  const before = (await store.listReviewResults()).length;
+
+  await save({ hard: ["सुबह", "आया"] });
+  assert.deepEqual(await history(0), { before: null, due: [] }); // not until tomorrow
+  assert.deepEqual(await store.getReviews(childId, 0), { sentences: [], due: 0, waiting: 2, learned: 0 });
+  const tomorrow = await store.getReviews(childId, 1);
+  assert.deepEqual([tomorrow.due, tomorrow.sentences.length, tomorrow.sentences[0].words.toSorted()], [2, 1, ["आया", "सुबह"].toSorted()]);
+
+  // Correct at stage 0, one demo day ahead: back three days after that.
+  const step = async (word, skip, outcome, next) => {
+    const { id, stage } = (await history(skip)).due.find((d) => d.word === word);
+    await save({ skip, results: [{ id, stage, outcome, next }] });
+  };
+  await step("सुबह", 1, "correct", { stage: 1, days: 3, done: false });
+  assert.deepEqual((await history(3)).due.map((d) => d.word), ["आया"]);
+  assert.equal((await history(4, second)).due.find((d) => d.word === "सुबह").stage, 1);
+  await step("सुबह", 4, "correct", { stage: 2, days: 7, done: false });
+  await step("सुबह", 11, "correct", { stage: 2, days: 0, done: true });
+  assert.equal((await store.getReviews(childId, 30)).learned, 1);
+
+  await save({ hard: ["सुबह"] }); // hard again: starts over
+  assert.equal((await store.getReviews(childId, 0)).learned, 0);
+  assert.equal((await history(1)).due.find((d) => d.word === "सुबह").stage, 0);
+  const logged = (await store.listReviewResults()).slice(before);
+  assert.deepEqual(logged.map((r) => [r.stage, r.isDemo]).toSorted(), [[0, true], [1, true], [2, true]]);
+});
+
 test("the daily limit counts in the database", { skip: !url && "TEST_DATABASE_URL is not set" }, async (t) => {
   const { store, close } = connect(url);
   t.after(close);

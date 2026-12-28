@@ -5,6 +5,7 @@ import { childrenRouter } from "./routes/children.js";
 import { attemptsRouter, coachRouter } from "./routes/coach.js";
 import { pagesRouter } from "./routes/pages.js";
 import { readRouter } from "./routes/read.js";
+import { reviewsRouter } from "./routes/reviews.js";
 import { fail, perIp, requireFamily } from "./routes/shared.js";
 import { SarvamError } from "./sarvam/request.js";
 
@@ -20,6 +21,7 @@ export function createApp({ express: expressFactory = express, clientOrigin, ...
   app.use("/api/children", childrenRouter(deps));
   app.use("/api/pages", pagesRouter(deps));
   app.use("/api/read", readRouter(deps));
+  app.use("/api/reviews", reviewsRouter(deps));
   app.use("/api/coach", coachRouter(deps));
   app.use("/api/attempts", attemptsRouter(deps));
 

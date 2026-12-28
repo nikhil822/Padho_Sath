@@ -58,28 +58,45 @@ export const getPage = (pageId) => request(`/pages/${pageId}`);
 export const addPage = (childId, text, photoHash) => request("/pages", { json: { childId, text, photoHash } });
 export const addSamplePage = (childId) => request("/pages", { json: { childId, sample: true } });
 
-// Sends the photo, then keeps asking until its text is ready.
-// Returns { text, photoHash }, or { pageId } if this photo was added before.
-export async function readPhoto(childId, photo) {
-  const form = new FormData();
-  form.append("childId", childId);
-  form.append("photo", photo, "page.jpg");
-  const { pageId, jobId, photoHash } = await request("/pages/photo", { form, timeout: 90_000 });
-  if (pageId) return { pageId };
-
-  const deadline = Date.now() + PHOTO_LIMIT_MS;
+// Asks until one photo's text is ready.
+async function waitForText(jobId, deadline) {
   while (Date.now() < deadline) {
     await wait(2500);
     const job = await request(`/pages/photo/${jobId}`);
-    if (job.status === "done") return { text: job.text, photoHash };
-    if (job.status === "failed") throw new Error("photo_unreadable");
+    if (job.status === "done") return job.text;
+    if (job.status === "failed") break;
   }
   throw new Error("photo_unreadable");
 }
 
-export function sendReading(sentenceId, audio) {
+// Sends the photos of one lesson and joins their text in order.
+// Returns { text, photoHash }, or { pageId } if these photos were added before.
+// If one photo can't be read, the error has its number (from 0) in `photo`.
+export async function readPhotos(childId, photos) {
+  const form = new FormData();
+  form.append("childId", childId);
+  photos.forEach((photo, i) => form.append("photo", photo, `page-${i + 1}.jpg`));
+  const { pageId, jobIds, photoHash } = await request("/pages/photo", { form, timeout: 180_000 });
+  if (pageId) return { pageId };
+
+  const deadline = Date.now() + PHOTO_LIMIT_MS;
+  const texts = await Promise.all(
+    jobIds.map((jobId, i) =>
+      waitForText(jobId, deadline).catch((err) => {
+        throw Object.assign(err, { photo: i });
+      })
+    )
+  );
+  return { text: texts.join("\n"), photoHash };
+}
+
+// skip: days the demo button has moved ahead. 0 for real use.
+export const getReviews = (childId, skip) => request(`/reviews?childId=${childId}&skip=${skip}`);
+
+export function sendReading(sentenceId, audio, skip) {
   const form = new FormData();
   form.append("sentenceId", sentenceId);
+  form.append("skip", skip);
   form.append("audio", audio, "reading");
   return request("/read", { form, timeout: 45_000 });
 }

@@ -6,6 +6,8 @@ const schema = readFileSync(new URL("./schema.sql", import.meta.url), "utf8");
 // A sentence counts as read once it has an attempt we could judge.
 const IS_READ = "exists (select 1 from attempts a where a.sentence_id = s.id and not a.uncertain)";
 
+const TODAY = "(now() at time zone 'Asia/Kolkata')::date";
+
 export function createStore(db) {
   const rows = async (sql, values) => (await db.query(sql, values)).rows;
   const first = async (sql, values) => (await rows(sql, values))[0] ?? null;
@@ -17,7 +19,7 @@ export function createStore(db) {
     async takeCall(limit) {
       const row = await first(
         `insert into daily_usage as u (day, calls)
-         values ((now() at time zone 'Asia/Kolkata')::date, 1)
+         values (${TODAY}, 1)
          on conflict (day) do update set calls = u.calls + 1 where u.calls < $1
          returning calls`,
         [limit]
@@ -91,7 +93,7 @@ export function createStore(db) {
 
     getSentence: (familyId, sentenceId) =>
       first(
-        `select s.id, s.text, c.reading_lang, c.name,
+        `select s.id, s.text, c.id as "childId", c.reading_lang, c.name,
                 (select coalesce(json_object_agg(m.word, m.meaning), '{}') from word_meanings m where m.sentence_id = s.id) as meanings
          from sentences s
          join pages p on p.id = s.page_id
@@ -174,6 +176,89 @@ export function createStore(db) {
          order by s.position, a.created_at`,
         [familyId, pageId]
       ),
+
+    // What a new reading is compared with. The caller has checked the sentence with getSentence.
+    // before: the last clear reading of this sentence today. due: its words that are due for review.
+    async getReadingHistory({ childId, sentenceId, words, skip }) {
+      const [last, due] = await Promise.all([
+        first(
+          `select outcomes from attempts
+           where sentence_id = $1 and not uncertain and (created_at at time zone 'Asia/Kolkata')::date = ${TODAY}
+           order by created_at desc limit 1`,
+          [sentenceId]
+        ),
+        rows(
+          `select id, word, stage from word_reviews
+           where child_id = $1 and word = any($2) and not done and next_review <= ${TODAY} + $3::int`,
+          [childId, words, skip]
+        ),
+      ]);
+      return { before: last?.outcomes ?? null, due };
+    },
+
+    // results and hard: from planReviews. skip: days skipped by the demo button.
+    async saveReviews({ childId, sentenceId, skip, results, hard }) {
+      if (results.length) {
+        await db.query(
+          `with judged as (
+             select * from unnest($2::uuid[], $3::int[], $4::text[], $5::int[], $6::int[], $7::boolean[])
+               as j (id, old_stage, outcome, stage, days, done)
+           ), moved as (
+             update word_reviews r
+             set stage = j.stage, next_review = ${TODAY} + $8::int + j.days, done = j.done
+             from judged j where r.id = j.id and r.child_id = $1
+             returning r.id
+           )
+           insert into review_results (review_id, stage, outcome, is_demo)
+           select j.id, j.old_stage, j.outcome, $8::int > 0 from judged j join moved on moved.id = j.id`,
+          [
+            childId,
+            results.map((r) => r.id),
+            results.map((r) => r.stage),
+            results.map((r) => r.outcome),
+            results.map((r) => r.next.stage),
+            results.map((r) => r.next.days),
+            results.map((r) => r.next.done),
+            skip,
+          ]
+        );
+      }
+      // A word that is hard again starts over.
+      if (hard.length) {
+        await db.query(
+          `insert into word_reviews as r (child_id, word, sentence_id, next_review)
+           select $1, word, $2, ${TODAY} + $4::int + 1 from unnest($3::text[]) as w (word)
+           on conflict (child_id, word) do update
+           set sentence_id = excluded.sentence_id, stage = 0, next_review = excluded.next_review, done = false`,
+          [childId, sentenceId, hard, skip]
+        );
+      }
+      return true;
+    },
+
+    // The caller has already checked the child with getChild.
+    async getReviews(childId, skip) {
+      const [sentences, counts] = await Promise.all([
+        rows(
+          `select s.id, s.text, json_agg(r.word order by r.created_at) as words
+           from word_reviews r join sentences s on s.id = r.sentence_id
+           where r.child_id = $1 and not r.done and r.next_review <= ${TODAY} + $2::int
+           group by s.id order by min(r.next_review), min(r.created_at) limit 10`,
+          [childId, skip]
+        ),
+        first(
+          `select (count(*) filter (where not done and next_review <= ${TODAY} + $2::int))::int as due,
+                  (count(*) filter (where not done and next_review > ${TODAY} + $2::int))::int as waiting,
+                  (count(*) filter (where done))::int as learned
+           from word_reviews where child_id = $1`,
+          [childId, skip]
+        ),
+      ]);
+      return { sentences, ...counts };
+    },
+
+    // For `npm run stats`.
+    listReviewResults: () => rows(`select stage, outcome, is_demo as "isDemo" from review_results`),
 
     // For `npm run stats`: all families together, with no names.
     listAttempts: () =>

@@ -9,6 +9,7 @@ const ICONS = {
   daily_limit: "🌙",
   photo_unreadable: "📷",
   photo_missing: "📷",
+  too_many_photos: "📷",
   file_too_large: "📷",
   text_missing: "✏️",
   text_too_long: "✏️",
