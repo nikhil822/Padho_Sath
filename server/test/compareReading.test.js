@@ -74,3 +74,19 @@ test("missing word times are not treated as a long pause", () => {
   assert.equal(r.accuracy, 1);
   assert.deepEqual(r.practice, []);
 });
+
+test("English spelling and short forms are not mistakes", () => {
+  // Real Saaras output: it can write the long form, or the American spelling.
+  for (const [printed, heard] of [
+    ["The two brothers don't like cold weather.", "The two brothers do not like cold weather."],
+    ["They do not run.", "They don’t run."],
+    ["I can't see the sea.", "I cannot see the sea."],
+    ["She won't come.", "She will not come."],
+    ["We'll go, and they're hungry.", "We will go and they are hungry."],
+    ["The colour of the butterfly is grey.", "The color of the butterfly is gray."],
+  ]) {
+    assert.equal(compareReading(printed, heard).accuracy, 1, printed);
+  }
+  assert.equal(compareReading("I can run.", "I can't run.").words[1].label, "close"); // still a real difference
+  assert.equal(compareReading("This is our house.", "This is or house.").words[2].label, "close");
+});

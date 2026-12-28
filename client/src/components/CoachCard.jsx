@@ -1,10 +1,11 @@
 import { useEffect, useRef } from "react";
 import { markPlayed } from "../api.js";
+import { clip } from "../strings.js";
 import PlayButton from "./PlayButton.jsx";
 import WordButtons from "./WordButtons.jsx";
 
-// The spoken message for the parent. The text is always Hindi for now.
-export default function CoachCard({ coaching, attemptId, t }) {
+// The spoken message for the parent, in their language. bookLang: the language of the words.
+export default function CoachCard({ coaching, attemptId, bookLang, t }) {
   const { kind, text, audio, words } = coaching;
   const card = useRef(null);
 
@@ -17,12 +18,12 @@ export default function CoachCard({ coaching, attemptId, t }) {
     <section className="coach" role="status" ref={card}>
       <PlayButton
         // If speech failed, a recorded clip still says to practise together.
-        sounds={audio ?? ["/voice/practiseTogether.mp3"]}
+        sounds={audio ?? [clip(t, "practiseTogether")]}
         label={t.listen}
         onPlayed={() => markPlayed(attemptId)}
       />
-      <WordButtons words={words} t={t} />
-      <p lang="hi" translate="no">{kind === "praise" ? "🌟" : "💛"} {text}</p>
+      <WordButtons words={words} lang={bookLang} t={t} />
+      <p lang={t.lang} translate="no">{kind === "praise" ? "🌟" : "💛"} {text}</p>
     </section>
   );
 }

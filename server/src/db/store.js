@@ -35,7 +35,16 @@ export function createStore(db) {
       ),
 
     getChild: (familyId, childId) =>
-      first("select id, name, reading_lang from children where family_id = $1 and id = $2", [familyId, childId]),
+      first("select id, name from children where family_id = $1 and id = $2", [familyId, childId]),
+
+    // Returns false if the child isn't in this family.
+    async setParentLang(familyId, childId, parentLang) {
+      const row = await first(
+        "update children set parent_lang = $3 where family_id = $1 and id = $2 returning id",
+        [familyId, childId, parentLang]
+      );
+      return row !== null;
+    },
 
     // The page already made from this photo (or the sample), if there is one.
     async findPage(familyId, childId, sourceKey) {
@@ -50,11 +59,11 @@ export function createStore(db) {
 
     // One statement, so a page is never saved without its sentences.
     // Returns null if the child isn't in this family, or already has a page with this sourceKey.
-    async addPage({ familyId, childId, title, sentences, sourceKey = null }) {
+    async addPage({ familyId, childId, bookLang, title, sentences, sourceKey = null }) {
       const row = await first(
         `with page as (
-           insert into pages (child_id, title, source_key)
-           select id, $3, $5 from children where family_id = $1 and id = $2
+           insert into pages (child_id, title, source_key, reading_lang)
+           select id, $3, $5, $6 from children where family_id = $1 and id = $2
            on conflict (child_id, source_key) do nothing
            returning id
          ), lines as (
@@ -63,14 +72,14 @@ export function createStore(db) {
            from page, unnest($4::text[]) with ordinality as line (text, position)
          )
          select id from page`,
-        [familyId, childId, title, sentences, sourceKey]
+        [familyId, childId, title, sentences, sourceKey, bookLang]
       );
       return row?.id ?? null;
     },
 
     listPages: (familyId, childId) =>
       rows(
-        `select p.id, p.title, count(s.id)::int as total,
+        `select p.id, p.title, p.reading_lang as "bookLang", count(s.id)::int as total,
                 (count(s.id) filter (where ${IS_READ}))::int as read
          from pages p
          join children c on c.id = p.child_id
@@ -82,7 +91,7 @@ export function createStore(db) {
 
     getSentences: (familyId, pageId) =>
       rows(
-        `select s.id, s.text, c.name, ${IS_READ} as read
+        `select s.id, s.text, c.name, p.reading_lang as "bookLang", c.parent_lang as "parentLang", ${IS_READ} as read
          from sentences s
          join pages p on p.id = s.page_id
          join children c on c.id = p.child_id
@@ -93,7 +102,7 @@ export function createStore(db) {
 
     getSentence: (familyId, sentenceId) =>
       first(
-        `select s.id, s.text, c.id as "childId", c.reading_lang, c.name,
+        `select s.id, s.text, c.id as "childId", c.name, p.reading_lang as "bookLang", c.parent_lang as "parentLang",
                 (select coalesce(json_object_agg(m.word, m.meaning), '{}') from word_meanings m where m.sentence_id = s.id) as meanings
          from sentences s
          join pages p on p.id = s.page_id
@@ -117,7 +126,7 @@ export function createStore(db) {
     // Everything coaching needs: this attempt, and the last clear one for the same sentence today.
     getAttempt: (familyId, attemptId) =>
       first(
-        `select a.id, a.outcomes, a.uncertain, s.id as "sentenceId", s.text, c.name,
+        `select a.id, a.outcomes, a.uncertain, s.id as "sentenceId", s.text, c.name, p.reading_lang as "bookLang", c.parent_lang as "parentLang",
                 (select coalesce(json_object_agg(m.word, m.meaning), '{}') from word_meanings m where m.sentence_id = s.id) as meanings,
                 (select b.outcomes from attempts b
                  where b.sentence_id = a.sentence_id and not b.uncertain
@@ -160,7 +169,7 @@ export function createStore(db) {
       db.query(
         `insert into word_meanings (sentence_id, word, meaning)
          select $1, word, meaning from unnest($2::text[], $3::text[]) as m (word, meaning)
-         on conflict do nothing`,
+         on conflict (sentence_id, word) do update set meaning = excluded.meaning`,
         [sentenceId, Object.keys(meanings), Object.values(meanings)]
       ),
 
@@ -240,10 +249,10 @@ export function createStore(db) {
     async getReviews(childId, skip) {
       const [sentences, counts] = await Promise.all([
         rows(
-          `select s.id, s.text, json_agg(r.word order by r.created_at) as words
-           from word_reviews r join sentences s on s.id = r.sentence_id
+          `select s.id, s.text, p.reading_lang as "bookLang", json_agg(r.word order by r.created_at) as words
+           from word_reviews r join sentences s on s.id = r.sentence_id join pages p on p.id = s.page_id
            where r.child_id = $1 and not r.done and r.next_review <= ${TODAY} + $2::int
-           group by s.id order by min(r.next_review), min(r.created_at) limit 10`,
+           group by s.id, p.id order by min(r.next_review), min(r.created_at) limit 10`,
           [childId, skip]
         ),
         first(

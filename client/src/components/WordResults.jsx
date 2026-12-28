@@ -1,13 +1,13 @@
 // Every label has its own icon and underline, so colour is never the only signal.
 const ICONS = { correct: "✓", mismatch: "↻", missed: "○", uncertain: "–" };
 
-export default function WordResults({ words, labels }) {
+export default function WordResults({ words, labels, lang }) {
   const shown = Object.keys(ICONS).filter((outcome) => words.some((w) => w.outcome === outcome));
   const anyPause = words.some((w) => w.longPause);
 
   return (
     <>
-      <ul className="words" lang="hi" translate="no">
+      <ul className="words" lang={lang} translate="no">
         {words.map((w, i) => (
           <li key={i} className={`word ${w.outcome}`}>
             <span className="word-text">{w.word}</span>

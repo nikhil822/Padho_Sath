@@ -2,14 +2,18 @@
 // Docs: https://docs.sarvam.ai/api-reference/text-to-speech/convert.md
 import { sarvam, SarvamError } from "./request.js";
 
-// To change the voice, edit this and run `npm run clips`.
+// To change a voice, edit this and run `npm run clips`.
 // Voices: https://docs.sarvam.ai/api/api-guides-tutorials/text-to-speech/voices.md
-export const VOICE = { language_code: "hi-IN", speaker: "aparna_hi_customer" };
+// The same persona, Aparna, in both languages.
+export const VOICES = {
+  "hi-IN": { language_code: "hi-IN", speaker: "aparna_hi_customer" },
+  "en-IN": { language_code: "en-IN", speaker: "aparna_en_edtech" },
+};
 
 // pace: 1 is the voice's normal speed. Returns an MP3.
-export async function speak(text, pace) {
+export async function speak(text, pace, lang) {
   const reply = await sarvam("text-to-speech", "/text-to-speech", {
-    json: { model: "bulbul:v4-flash", ...VOICE, text, pace, output_audio_codec: "mp3" },
+    json: { model: "bulbul:v4-flash", ...VOICES[lang], text, pace, output_audio_codec: "mp3" },
     timeout: 20_000,
   });
   if (!reply?.audios?.[0]) throw new SarvamError("text-to-speech", 0, "unexpected_response");

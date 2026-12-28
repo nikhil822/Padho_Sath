@@ -16,10 +16,9 @@ test("database queries", { skip: !url && "TEST_DATABASE_URL is not set" }, async
   const familyId = randomUUID();
   const other = randomUUID();
   const child = await store.addChild({ familyId, name: "Test", parentLang: "hi-IN" });
-  const page = { familyId, childId: child.id, title: "राम", sentences: ["राम आया।", "सीता गई।"] };
+  const page = { familyId, childId: child.id, bookLang: "en-IN", title: "राम", sentences: ["राम आया।", "सीता गई।"] };
   const pageId = await store.addPage(page);
 
-  assert.equal((await store.getChild(familyId, child.id)).reading_lang, "hi-IN");
   const sentences = await store.getSentences(familyId, pageId);
   assert.deepEqual(sentences.map((s) => [s.text, s.read]), [["राम आया।", false], ["सीता गई।", false]]);
 
@@ -29,6 +28,13 @@ test("database queries", { skip: !url && "TEST_DATABASE_URL is not set" }, async
   assert.deepEqual(await store.listPages(other, child.id), []);
   assert.deepEqual(await store.getSentences(other, pageId), []);
   assert.equal(await store.getSentence(other, sentences[0].id), null);
+
+  // The book and the parent each have a language.
+  assert.equal(await store.setParentLang(other, child.id, "en-IN"), false);
+  assert.equal((await store.getSentence(familyId, sentences[0].id)).parentLang, "hi-IN");
+  assert.equal(await store.setParentLang(familyId, child.id, "en-IN"), true);
+  assert.equal((await store.getSentence(familyId, sentences[0].id)).parentLang, "en-IN");
+  assert.equal(sentences[0].bookLang, "en-IN");
 
   // The same source gives one page per child, even if two requests arrive together.
   const sibling = await store.addChild({ familyId, name: "Sibling", parentLang: "hi-IN" });
@@ -48,7 +54,7 @@ test("database queries", { skip: !url && "TEST_DATABASE_URL is not set" }, async
   assert.equal((await store.listPages(familyId, child.id))[0].read, 0);
   await store.addAttempt(id, { words: [word("missed")], uncertain: false, accuracy: 0 });
   await store.addAttempt(id, { words: [word("correct")], uncertain: false, accuracy: 1 });
-  assert.deepEqual(await store.listPages(familyId, child.id), [{ id: pageId, title: "राम", total: 2, read: 1 }]);
+  assert.deepEqual(await store.listPages(familyId, child.id), [{ id: pageId, title: "राम", bookLang: "en-IN", total: 2, read: 1 }]);
 
   // Coaching sees the last clear attempt, and only for its own family.
   const latest = await store.addAttempt(id, { words: [word("mismatch")], uncertain: false, accuracy: 0 });
@@ -70,9 +76,9 @@ test("database queries", { skip: !url && "TEST_DATABASE_URL is not set" }, async
   assert.deepEqual([...(await store.getSpeech([hash, randomUUID()])).get(hash)], [1, 2, 255]);
   assert.deepEqual(attempt.meanings, {});
   await store.saveMeanings(id, { राम: "एक नाम", आया: "" });
-  await store.saveMeanings(id, { राम: "कुछ और" }); // the first one stays
-  assert.deepEqual((await store.getAttempt(familyId, latest)).meanings, { राम: "एक नाम", आया: "" });
-  assert.deepEqual((await store.getSentence(familyId, id)).meanings, { राम: "एक नाम", आया: "" });
+  await store.saveMeanings(id, { राम: "कुछ और" }); // the newest one stays
+  assert.deepEqual((await store.getAttempt(familyId, latest)).meanings, { राम: "कुछ और", आया: "" });
+  assert.deepEqual((await store.getSentence(familyId, id)).meanings, { राम: "कुछ और", आया: "" });
 
   const pageAttempts = await store.getPageAttempts(familyId, pageId);
   assert.deepEqual(pageAttempts.map((a) => a.outcomes[0].outcome), ["missed", "correct", "mismatch"]);
@@ -94,7 +100,7 @@ test("review words in the database", { skip: !url && "TEST_DATABASE_URL is not s
   await store.setUp();
   const familyId = randomUUID();
   const { id: childId } = await store.addChild({ familyId, name: "Test", parentLang: "hi-IN" });
-  const pageId = await store.addPage({ familyId, childId, title: "x", sentences: ["राम सुबह आया।", "सुबह हुई।"] });
+  const pageId = await store.addPage({ familyId, childId, bookLang: "hi-IN", title: "x", sentences: ["राम सुबह आया।", "सुबह हुई।"] });
   const [{ id: sentenceId }, { id: second }] = await store.getSentences(familyId, pageId);
   const words = ["राम", "सुबह", "आया"];
   const history = (skip, id = sentenceId) => store.getReadingHistory({ childId, sentenceId: id, words, skip });

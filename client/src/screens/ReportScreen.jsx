@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { getReport } from "../api.js";
+import { clip } from "../strings.js";
 import ErrorNotice from "../components/ErrorNotice.jsx";
 import Notice from "../components/Notice.jsx";
 import PlayButton from "../components/PlayButton.jsx";
@@ -37,8 +38,8 @@ export default function ReportScreen({ t, ready, pageId, onReadAgain, onHome }) 
 
       {report.text ? (
         <section className="coach">
-          <PlayButton sounds={report.audio ?? ["/voice/practiseTogether.mp3"]} label={t.listen} />
-          <p lang="hi" translate="no">{report.text}</p>
+          <PlayButton sounds={report.audio ?? [clip(t, "practiseTogether")]} label={t.listen} />
+          <p lang={t.lang} translate="no">{report.text}</p>
         </section>
       ) : (
         <Notice icon="📖" text={t.nothingRead} />
@@ -47,7 +48,7 @@ export default function ReportScreen({ t, ready, pageId, onReadAgain, onHome }) 
       {LISTS.filter(({ key }) => report[key].length > 0).map(({ key, icon }) => (
         <section key={key} className={`report-list ${key}`}>
           <h3>{icon} {t.reportLists[key]}</h3>
-          <WordButtons words={report[key]} t={t} />
+          <WordButtons words={report[key]} lang={report.bookLang} t={t} />
         </section>
       ))}
 

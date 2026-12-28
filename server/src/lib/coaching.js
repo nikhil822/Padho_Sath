@@ -1,15 +1,17 @@
 // Decides what to say to the parent. Fixed rules and fixed sentences.
 // The LLM only offers a word's meaning, and only if it passes checkMeaning.
 import { compareReading, normalize } from "./compareReading.js";
+import { MESSAGES } from "./languages.js";
 
 const MAX_WORDS = 2;
 const NEEDS_WORK = ["mismatch", "missed"];
 
 // Too common to explain. "है, meaning..." would only confuse.
 const COMMON = new Set(
-  "है हैं हूँ हो था थे थी में पर से को का के की ने और या भी ही तो न ना यह ये वह वे एक इस उस कि जो कर उसे इसे मैं तुम हम आप नहीं बहुत माँ गए गया गई होता होती होते".split(" ").map(normalize)
+  ("है हैं हूँ हो था थे थी में पर से को का के की ने और या भी ही तो न ना यह ये वह वे एक इस उस कि जो कर उसे इसे मैं तुम हम आप नहीं बहुत माँ गए गया गई होता होती होते " +
+    "a an the is am are was were be been i you he she it we they me him her us them my your his its our their this that these those of to in on at by for from with and or but so if as not no do does did has have had can will there").split(" ").map(normalize)
 );
-const UNKIND = ["गलत", "ख़राब", "बुरा", "फेल", "बेवकूफ"].map(normalize);
+const UNKIND = ["गलत", "ख़राब", "बुरा", "फेल", "बेवकूफ", "wrong", "bad", "stupid", "dumb", "fail"].map(normalize);
 
 // In the same order as saved outcomes, because compareReading does the splitting for both.
 export const splitWords = (text) => compareReading(text, "").words.map((w) => clean(w.word));
@@ -39,13 +41,18 @@ export function chooseCoaching({ text, outcomes, before, uncertain }) {
 
 export const needsMeaning = (word) => !COMMON.has(normalize(word));
 
-// Returns a meaning that is safe to say aloud, or null.
-export function checkMeaning(word, meaning) {
+const SCRIPT = {
+  "hi-IN": /^[\p{Script=Devanagari}\s,-]+$/u,
+  "en-IN": /^[\p{Script=Latin}\s,'’-]+$/u,
+};
+
+// Returns a meaning that is safe to say aloud in the parent's language, or null.
+export function checkMeaning(word, meaning, parentLang) {
   if (typeof meaning !== "string") return null;
   const text = meaning.trim().replace(/[।.]+$/, "").trim();
   const words = text.split(/\s+/).map(normalize);
   if (text.length < 2 || text.length > 60 || words.length > 8) return null;
-  if (!/^[\p{Script=Devanagari}\s,-]+$/u.test(text)) return null;
+  if (!SCRIPT[parentLang].test(text)) return null;
   if (words.includes(normalize(word))) return null; // explains nothing
   if (words.some((w) => UNKIND.includes(w))) return null;
   return text;
@@ -54,30 +61,33 @@ export function checkMeaning(word, meaning) {
 // The words worth explaining in a sentence.
 export const wordsToExplain = (text) => [...new Set(splitWords(text))].filter((w) => w && !/\p{N}/u.test(w) && needsMeaning(w));
 
-// Messages are made of short parts, spoken one after another. Only `word` parts are new
-// each time. The rest are made once and reused, which is faster and cheaper.
-// The wording works for a boy or a girl.
-export const PARTS = {
-  praise: (name) => `${name} ने यह वाक्य बहुत अच्छा पढ़ा। शाबाशी दीजिए!`,
-  oneWord: (name) => `${name} ने अच्छा पढ़ा! बस एक शब्द मुश्किल था।`,
-  twoWords: (name) => `${name} ने अच्छा पढ़ा! बस दो शब्द मुश्किल थे।`,
-  word: (word, meaning) => (meaning ? `${word}। यानी, ${meaning}।` : `${word}।`),
-  practiseOne: () => "इसे साथ में तीन बार बोलिए, फिर यह वाक्य दोबारा पढ़वाइए।",
-  practiseTwo: () => "इन्हें साथ में तीन-तीन बार बोलिए, फिर यह वाक्य दोबारा पढ़वाइए।",
-};
-
-// words: [{ word, meaning }]. Returns the parts of the message, in order.
-export function buildMessage({ name, kind, words }) {
-  if (kind === "praise") return [PARTS.praise(name)];
+/**
+ * Messages are lists of short parts, [{ text, lang }], spoken one after another.
+ * The word itself is spoken in the book's language, everything else in the parent's.
+ * @param {{ name: string, kind: "praise"|"coach", words: {word:string, meaning?:string}[],
+ *   bookLang: string, parentLang: string }} input
+ */
+export function buildMessage({ name, kind, words, bookLang, parentLang }) {
+  const say = MESSAGES[parentLang];
+  const part = (text) => ({ text, lang: parentLang });
+  if (kind === "praise") return [part(say.praise(name))];
   const one = words.length === 1;
   return [
-    one ? PARTS.oneWord(name) : PARTS.twoWords(name),
-    ...words.map(({ word, meaning }) => PARTS.word(word, meaning)),
-    one ? PARTS.practiseOne() : PARTS.practiseTwo(),
+    part(one ? say.oneWord(name) : say.twoWords(name)),
+    ...words.flatMap(({ word, meaning }) => {
+      // One language: one part, which sounds more natural.
+      if (bookLang === parentLang) return part([say.word(word), meaning && say.meaning(meaning)].filter(Boolean).join(" "));
+      return [{ text: MESSAGES[bookLang].word(word), lang: bookLang }, ...(meaning ? [part(say.meaning(meaning))] : [])];
+    }),
+    part(one ? say.practiseOne : say.practiseTwo),
   ];
 }
 
 // The parts that can be ready before the child reads.
-export const reusableParts = (name) => [
-  PARTS.praise(name), PARTS.oneWord(name), PARTS.twoWords(name), PARTS.practiseOne(), PARTS.practiseTwo(),
-];
+export function reusableParts(name, parentLang) {
+  const say = MESSAGES[parentLang];
+  return [say.praise(name), say.oneWord(name), say.twoWords(name), say.practiseOne, say.practiseTwo].map((text) => ({
+    text,
+    lang: parentLang,
+  }));
+}

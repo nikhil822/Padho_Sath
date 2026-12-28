@@ -1,16 +1,21 @@
 import { useEffect, useState } from "react";
 import { addSamplePage, getReviews, listPages, readPhotos } from "../api.js";
 import { shrinkPhoto } from "../shrinkPhoto.js";
+import { clip } from "../strings.js";
 import ErrorNotice from "../components/ErrorNotice.jsx";
+import LanguageChoice from "../components/LanguageChoice.jsx";
 import Notice from "../components/Notice.jsx";
 import PhotoTray from "../components/PhotoTray.jsx";
+import PlayButton from "../components/PlayButton.jsx";
 import ReviewPanel from "../components/ReviewPanel.jsx";
 
+const BOOK_KEY = "padhosath-book-language";
 const MAX_PHOTOS = 5; // in one lesson. The server checks this too.
 
 export default function PagesScreen({ t, child, ready, skip, onSkip, onReview, onOpenPage, onOpenReport, onCheckText, onChildLost }) {
   const [pages, setPages] = useState(null);
   const [reviews, setReviews] = useState(null);
+  const [bookLang, setBookLang] = useState(() => (localStorage.getItem(BOOK_KEY) === "en-IN" ? "en-IN" : "hi-IN"));
   const [photos, setPhotos] = useState([]); // chosen for the next lesson, not sent yet
   const [problem, setProblem] = useState(null); // the number of a photo that couldn't be read
   const [busy, setBusy] = useState(null); // null | "shrinking" | "reading" | "sample"
@@ -75,6 +80,11 @@ export default function PagesScreen({ t, child, ready, skip, onSkip, onReview, o
     });
   }
 
+  function chooseBookLang(next) {
+    localStorage.setItem(BOOK_KEY, next);
+    setBookLang(next);
+  }
+
   function changePhotos(next) {
     setPhotos(next);
     setProblem(null);
@@ -83,9 +93,9 @@ export default function PagesScreen({ t, child, ready, skip, onSkip, onReview, o
 
   const readLesson = () =>
     run("reading", async () => {
-      const { pageId, text, photoHash } = await readPhotos(child.id, photos);
+      const { pageId, text, photoHash } = await readPhotos(child.id, bookLang, photos);
       if (pageId) onOpenPage(pageId);
-      else onCheckText(text, photoHash);
+      else onCheckText({ text, bookLang, photoHash });
     });
 
   const disabled = !ready || busy !== null;
@@ -93,6 +103,10 @@ export default function PagesScreen({ t, child, ready, skip, onSkip, onReview, o
   return (
     <div className="stack">
       <h2>{t.hello} <span translate="no">{child.name}</span> 👋</h2>
+
+      <LanguageChoice label={`📖 ${t.bookLanguage}`} value={bookLang} onChange={chooseBookLang} disabled={disabled}>
+        <PlayButton sounds={[clip(t, "bookLanguage")]} label={t.listen} />
+      </LanguageChoice>
 
       {photos.length > 0 && (
         <PhotoTray photos={photos} problem={problem} disabled={disabled} onChange={changePhotos} t={t} />
@@ -110,13 +124,13 @@ export default function PagesScreen({ t, child, ready, skip, onSkip, onReview, o
         <button
           className="secondary"
           disabled={disabled}
-          onClick={() => run("sample", async () => onOpenPage((await addSamplePage(child.id)).id))}
+          onClick={() => run("sample", async () => onOpenPage((await addSamplePage(child.id, bookLang)).id))}
         >
           📄 {t.useSample}
         </button>
       )}
 
-      {busy === "reading" && <Notice icon="⏳" text={t.readingPhoto} voice="readingPhoto" listen={t.listen} />}
+      {busy === "reading" && <Notice icon="⏳" text={t.readingPhoto} voice="readingPhoto" t={t} />}
       {error && <ErrorNotice code={error} t={t} />}
 
       {reviews && photos.length === 0 && (
@@ -130,7 +144,7 @@ export default function PagesScreen({ t, child, ready, skip, onSkip, onReview, o
             {pages.map((page) => (
               <li key={page.id}>
                 <button onClick={() => onOpenPage(page.id)} disabled={busy !== null}>
-                  <span className="page-title" lang="hi" translate="no">{page.title}</span>
+                  <span className="page-title" lang={page.bookLang} translate="no">{page.title}</span>
                   <span className="page-count">{page.read === page.total ? "⭐" : "📖"} {page.read}/{page.total}</span>
                 </button>
                 {page.read > 0 && (

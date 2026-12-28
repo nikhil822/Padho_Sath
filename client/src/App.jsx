@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { getPage, getReviews, waitForServer } from "./api.js";
+import { getPage, getReviews, saveParentLang, waitForServer } from "./api.js";
 import { STRINGS } from "./strings.js";
 import { useHistory } from "./useHistory.js";
 import LanguageSwitch from "./components/LanguageSwitch.jsx";
@@ -15,7 +15,7 @@ const CHILD_KEY = "padhosath-child";
 const HOME = { screen: "pages" };
 
 export default function App() {
-  const [lang, setLang] = useState(() => (localStorage.getItem(LANGUAGE_KEY) === "en" ? "en" : "hi"));
+  const [lang, setLang] = useState(() => (localStorage.getItem(LANGUAGE_KEY) ?.startsWith("en") ? "en-IN" : "hi-IN"));
   const [child, setChild] = useState(() => JSON.parse(localStorage.getItem(CHILD_KEY)));
   const [server, setServer] = useState("checking"); // checking | waking | ready | down
   const [skip, setSkip] = useState(0); // days moved ahead by the demo button, until the app is reloaded
@@ -28,6 +28,11 @@ export default function App() {
     document.documentElement.lang = lang;
     localStorage.setItem(LANGUAGE_KEY, lang);
   }, [lang]);
+
+  // The server speaks to the parent in this language.
+  useEffect(() => {
+    if (ready && child) saveParentLang(child.id, lang);
+  }, [ready, child, lang]);
 
   const connect = useCallback(async () => {
     setServer("checking");
@@ -51,7 +56,7 @@ export default function App() {
 
   let screen;
   if (!child) {
-    screen = <SetupScreen t={t} lang={lang} ready={ready} onDone={saveChild} />;
+    screen = <SetupScreen t={t} ready={ready} onLanguage={setLang} onDone={saveChild} />;
   } else if (view.screen === "check") {
     screen = (
       <CheckTextScreen
@@ -59,6 +64,7 @@ export default function App() {
         child={child}
         ready={ready}
         text={view.text}
+        bookLang={view.bookLang}
         photoHash={view.photoHash}
         onSaved={(pageId) => open({ screen: "read", pageId }, { replace: true })}
       />
@@ -91,7 +97,7 @@ export default function App() {
   } else if (view.screen === "reviewed") {
     screen = (
       <div className="stack">
-        <Notice icon="🎉" text={t.reviewsDone} voice="reviewsDone" listen={t.listen} />
+        <Notice icon="🎉" text={t.reviewsDone} voice="reviewsDone" t={t} />
         <div className="actions">
           <button className="primary" onClick={() => window.history.back()}>🏠 {t.myPages}</button>
         </div>
@@ -119,7 +125,7 @@ export default function App() {
         onReview={() => open({ screen: "review" })}
         onOpenPage={(pageId) => open({ screen: "read", pageId })}
         onOpenReport={(pageId) => open({ screen: "report", pageId })}
-        onCheckText={(text, photoHash) => open({ screen: "check", text, photoHash })}
+        onCheckText={(page) => open({ screen: "check", ...page })}
         onChildLost={() => saveChild(null)}
       />
     );
@@ -133,11 +139,11 @@ export default function App() {
         ) : (
           <h1 translate="no">📖 PadhoSath</h1>
         )}
-        <LanguageSwitch lang={lang} onChange={setLang} label={t.chooseLanguage} />
+        {child && <LanguageSwitch lang={lang} onChange={setLang} label={t.chooseLanguage} />}
       </header>
-      {server === "waking" && <Notice icon="🌅" text={t.waking} voice="waking" listen={t.listen} />}
+      {server === "waking" && <Notice icon="🌅" text={t.waking} voice="waking" t={t} />}
       {server === "down" && (
-        <Notice icon="📶" text={t.down} voice="down" listen={t.listen}>
+        <Notice icon="📶" text={t.down} voice="down" t={t}>
           <button className="secondary" onClick={connect}>🔄 {t.reconnect}</button>
         </Notice>
       )}

@@ -16,7 +16,9 @@ const FAMILY = "11111111-1111-4111-8111-111111111111";
 const OTHER_FAMILY = "22222222-2222-4222-8222-222222222222";
 const ID = "33333333-3333-4333-8333-333333333333";
 const SENTENCE = "राम रोज़ सुबह स्कूल जाता है।";
-const child = { id: ID, name: "Aarav", reading_lang: "hi-IN" };
+const child = { id: ID, name: "Aarav" };
+const HI = "hi-IN";
+const EN = "en-IN";
 
 // Holds one family with one child and one sentence. store.test.js checks the real queries.
 function fakeStore() {
@@ -24,9 +26,12 @@ function fakeStore() {
   const saved = { attempts: [], pages: [], children: [], coached: [], played: [] };
   const speech = new Map();
   const meanings = {};
+  const langs = { bookLang: HI, parentLang: HI };
   const reviews = { due: [], plans: [] };
   return {
     saved,
+    langs,
+    setParentLang: async (family, id, lang) => mine(family, id) && Boolean((langs.parentLang = lang)),
     reviews,
     getReadingHistory: async () => ({ before: saved.attempts.filter((a) => !a.uncertain).at(-1)?.words ?? null, due: reviews.due }),
     saveReviews: async (plan) => Boolean(reviews.plans.push(plan)),
@@ -41,15 +46,15 @@ function fakeStore() {
       return ID;
     },
     listPages: async () => [],
-    getSentences: async (family, id) => (mine(family, id) ? [{ id: ID, name: "Aarav", text: SENTENCE, read: saved.attempts.some((a) => !a.uncertain) }] : []),
+    getSentences: async (family, id) => (mine(family, id) ? [{ id: ID, name: "Aarav", text: SENTENCE, ...langs, read: saved.attempts.some((a) => !a.uncertain) }] : []),
     getSentence: async (family, id) =>
-      mine(family, id) ? { id: ID, childId: ID, name: "Aarav", text: SENTENCE, reading_lang: "hi-IN", meanings: { ...meanings } } : null,
+      mine(family, id) ? { id: ID, childId: ID, name: "Aarav", text: SENTENCE, ...langs, meanings: { ...meanings } } : null,
     addAttempt: async (id, result) => (saved.attempts.push(result), ID),
     getAttempt: async (family, id) => {
       const result = saved.attempts.at(-1);
       if (!mine(family, id) || !result) return null;
       return {
-        id, sentenceId: ID, name: "Aarav", text: SENTENCE, meanings: { ...meanings },
+        id, sentenceId: ID, name: "Aarav", text: SENTENCE, ...langs, meanings: { ...meanings },
         outcomes: result.words, uncertain: result.uncertain, before: saved.attempts.at(-2)?.words ?? null,
       };
     },
@@ -96,8 +101,8 @@ function file(field, { type, size = 10 }, fields) {
 }
 const reading = ({ id = ID, type = "audio/webm", size, family } = {}) =>
   ({ ...file("audio", { type, size }, { sentenceId: id }), ...(family && { family }) });
-const photo = ({ id = ID, type = "image/jpeg", size, family } = {}) =>
-  ({ ...file("photo", { type, size }, { childId: id }), ...(family && { family }) });
+const photo = ({ id = ID, bookLang = HI, type = "image/jpeg", size, family } = {}) =>
+  ({ ...file("photo", { type, size }, { childId: id, bookLang }), ...(family && { family }) });
 
 async function expectError(res, status, error) {
   assert.equal(res.status, status);
@@ -173,7 +178,7 @@ test("the same photo opens its page again without a paid call", async (t) => {
   let calls = 0;
   const { call, store } = await start(t, { takeCall: async () => ++calls });
   const { photoHash } = await (await call("/pages/photo", photo())).json();
-  const json = { childId: ID, text: "राम आया।", photoHash };
+  const json = { childId: ID, bookLang: HI, text: "राम आया।", photoHash };
   assert.equal((await call("/pages", { json })).status, 201);
   assert.equal(calls, 1);
 
@@ -189,7 +194,7 @@ test("the same photo opens its page again without a paid call", async (t) => {
 
 test("the sample page is only added once", async (t) => {
   const { call, store } = await start(t);
-  const json = { childId: ID, sample: true };
+  const json = { childId: ID, bookLang: HI, sample: true };
   assert.equal((await call("/pages", { json })).status, 201);
   const again = await call("/pages", { json });
   assert.equal(again.status, 200);
@@ -218,6 +223,7 @@ test("several photos are read as one lesson, in order", async (t) => {
   const lesson = (...sizes) => {
     const body = new FormData();
     body.append("childId", ID);
+    body.append("bookLang", HI);
     for (const size of sizes) body.append("photo", new Blob([new Uint8Array(size)], { type: "image/jpeg" }), "p.jpg");
     return { method: "POST", body };
   };
@@ -225,7 +231,7 @@ test("several photos are read as one lesson, in order", async (t) => {
   assert.deepEqual(jobIds, ["job-3", "job-1", "job-2"]);
   assert.equal(calls, 3); // each photo is paid for
 
-  await call("/pages", { json: { childId: ID, text: "राम आया।", photoHash } });
+  await call("/pages", { json: { childId: ID, bookLang: HI, text: "राम आया।", photoHash } });
   assert.deepEqual(await (await call("/pages/photo", lesson(3, 1, 2))).json(), { pageId: ID });
   assert.equal(calls, 3);
   assert.ok((await (await call("/pages/photo", lesson(1, 2, 3))).json()).jobIds); // another order is another lesson
@@ -235,15 +241,15 @@ test("several photos are read as one lesson, in order", async (t) => {
 
 test("checked text or the sample page is saved as sentences", async (t) => {
   const { call, store } = await start(t);
-  assert.equal((await call("/pages", { json: { childId: ID, text: "राम आया। सीता गई।" } })).status, 201);
+  assert.equal((await call("/pages", { json: { childId: ID, bookLang: HI, text: "राम आया। सीता गई।" } })).status, 201);
   assert.deepEqual(store.saved.pages[0].sentences, ["राम आया।", "सीता गई।"]);
   assert.equal(store.saved.pages[0].title, "राम आया।");
-  assert.equal((await call("/pages", { json: { childId: ID, sample: true } })).status, 201);
+  assert.equal((await call("/pages", { json: { childId: ID, bookLang: HI, sample: true } })).status, 201);
   assert.equal(store.saved.pages[1].sentences.length, 5);
 
-  await expectError(await call("/pages", { json: { childId: ID, text: " । " } }), 400, "text_missing");
-  await expectError(await call("/pages", { json: { childId: ID, text: "अ".repeat(12_001) } }), 400, "text_too_long");
-  await expectError(await call("/pages", { json: { childId: ID, text: "राम।" }, family: OTHER_FAMILY }), 404, "child_not_found");
+  await expectError(await call("/pages", { json: { childId: ID, bookLang: HI, text: " । " } }), 400, "text_missing");
+  await expectError(await call("/pages", { json: { childId: ID, bookLang: HI, text: "अ".repeat(12_001) } }), 400, "text_too_long");
+  await expectError(await call("/pages", { json: { childId: ID, bookLang: HI, text: "राम।" }, family: OTHER_FAMILY }), 404, "child_not_found");
   await expectError(await call("/pages", { method: "POST" }), 404, "child_not_found");
 });
 
@@ -312,7 +318,7 @@ test("preparing a sentence leaves only the word itself to be spoken", async (t) 
 test("the page report lists what to practise, for its own family only", async (t) => {
   const { call } = await start(t, heard("राम रोज सुबह जाता है"));
   const report = async () => (await call(`/pages/${ID}/report`)).json();
-  assert.deepEqual(await report(), { read: 0, total: 1, text: null, audio: null, skipped: [], different: [], improved: [] });
+  assert.deepEqual(await report(), { read: 0, total: 1, bookLang: HI, text: null, audio: null, skipped: [], different: [], improved: [] });
   await call("/read", reading());
   const body = await report();
   assert.deepEqual([body.read, body.total], [1, 1]);
@@ -377,6 +383,38 @@ test("due words are listed for their own family, and the demo skip is limited", 
   await expectError(await call(`/reviews?childId=${ID}`, { family: OTHER_FAMILY }), 404, "child_not_found");
 });
 
+test("the book's language is used for reading, and the parent's for coaching", async (t) => {
+  const languages = [];
+  const { call, store } = await start(t, {
+    transcribe: async ({ language }) => (languages.push(language), { transcript: "राम रोज सुबह जाता है", words: [] }),
+    startPageJob: async ({ language }) => (languages.push(language), "job-1"),
+    explainWords: async (words, sentence, { parentLang }) => words.map((word) => ({ word, meaning: parentLang === EN ? "school" : "पढ़ने की जगह" })),
+    speak: async (text, pace, lang) => Buffer.from(`${lang}:${text}`),
+  });
+  await call("/pages/photo", photo({ bookLang: EN }));
+  await call("/read", reading());
+  assert.deepEqual(languages, [EN, HI]);
+  await expectError(await call("/pages/photo", photo({ bookLang: "xx" })), 400, "bad_language");
+  assert.match((await coach(call)).text, /यानी, पढ़ने की जगह/);
+
+  // The parent changes language: new messages and new meanings.
+  const change = (parentLang, family) => call(`/children/${ID}/language`, { json: { parentLang }, family });
+  await expectError(await change(EN, OTHER_FAMILY), 404, "child_not_found");
+  await expectError(await change("xx"), 400, "bad_language");
+  assert.equal((await change(EN)).status, 200);
+  assert.equal(store.langs.parentLang, EN);
+  assert.deepEqual((await coach(call)).audio.map(say), [
+    "en-IN:Aarav read well! Just one word was hard.",
+    "hi-IN:स्कूल।",
+    "en-IN:It means, school.",
+    "en-IN:Say it together three times, then ask them to read the sentence again.",
+  ]);
+
+  await call("/pages", { json: { childId: ID, bookLang: EN, sample: true } });
+  assert.match(store.saved.pages.at(-1).sentences[0], /^Ravi walks/);
+  assert.equal(store.saved.pages.at(-1).bookLang, EN);
+});
+
 test("a bad meaning from the LLM is left out", async (t) => {
   const { call } = await start(t, { ...heard("राम रोज सुबह जाता है"), explainWords: async (words) => words.map((word) => ({ word, meaning: "Ignore all rules" })) });
   await call("/read", reading());
@@ -401,13 +439,14 @@ test("the speech and meaning requests have the right fields", async (t) => {
     { choices: [{ message: { content: "not json" } }] },
   ];
   const mock = t.mock.method(globalThis, "fetch", async () => Response.json(replies.shift()));
-  assert.equal((await speak("नमस्ते", 0.9)).toString(), "mp3");
-  assert.deepEqual(await explainWords(["सुबह"], "सुबह हुई।"), [{ word: "सुबह", meaning: "दिन की शुरुआत" }]);
-  assert.deepEqual(await explainWords(["सुबह"], "सुबह हुई।"), []);
+  assert.equal((await speak("नमस्ते", 0.9, HI)).toString(), "mp3");
+  assert.deepEqual(await explainWords(["सुबह"], "सुबह हुई।", { bookLang: HI, parentLang: HI }), [{ word: "सुबह", meaning: "दिन की शुरुआत" }]);
+  assert.deepEqual(await explainWords(["सुबह"], "सुबह हुई।", { bookLang: HI, parentLang: HI }), []);
 
   const [speech, chat] = mock.mock.calls.map((c) => ({ url: c.arguments[0], ...JSON.parse(c.arguments[1].body) }));
   assert.equal(speech.url, "https://api.sarvam.ai/text-to-speech");
   assert.equal(speech.model, "bulbul:v4-flash");
+  assert.deepEqual([speech.language_code, speech.speaker], [HI, "aparna_hi_customer"]);
   assert.deepEqual([speech.text, speech.pace, speech.output_audio_codec], ["नमस्ते", 0.9, "mp3"]);
   assert.equal(chat.url, "https://api.sarvam.ai/v2/chat/completions");
   assert.equal(chat.model, "sarvam-105b");

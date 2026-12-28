@@ -17,5 +17,5 @@ const ICONS = {
 
 export default function ErrorNotice({ code, t }) {
   const known = t.errors[code] ? code : "other";
-  return <Notice icon={ICONS[known] ?? "🔄"} text={t.errors[known]} voice={`error-${known}`} listen={t.listen} />;
+  return <Notice icon={ICONS[known] ?? "🔄"} text={t.errors[known]} voice={`error-${known}`} t={t} />;
 }

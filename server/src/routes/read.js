@@ -26,7 +26,7 @@ export function readRouter({ store, transcribe, takeCall }) {
     const skip = toSkip(req.body.skip);
     // Looked up while Saaras listens, so the child doesn't wait longer.
     const [{ transcript, words }, history] = await Promise.all([
-      transcribe({ audio: req.file.buffer, mimeType: req.file.mimetype, language: sentence.reading_lang }),
+      transcribe({ audio: req.file.buffer, mimeType: req.file.mimetype, language: sentence.bookLang }),
       orNull(store.getReadingHistory({ childId: sentence.childId, sentenceId: id, words: splitWords(sentence.text), skip })),
     ]);
 

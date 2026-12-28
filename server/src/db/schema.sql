@@ -21,6 +21,8 @@ create table if not exists pages (
 create index if not exists pages_child on pages (child_id);
 -- A photo's fingerprint, or 'sample'. Stops the same page being added twice for a child.
 alter table pages add column if not exists source_key text;
+-- The language of the book. The child row has one too, from before a child could have books in both.
+alter table pages add column if not exists reading_lang text not null default 'hi-IN';
 create unique index if not exists pages_source on pages (child_id, source_key);
 
 create table if not exists sentences (

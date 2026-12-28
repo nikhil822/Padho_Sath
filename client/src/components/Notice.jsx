@@ -1,7 +1,8 @@
+import { clip } from "../strings.js";
 import PlayButton from "./PlayButton.jsx";
 
-// A message with an icon. `voice` is the name of a recorded clip in public/voice.
-export default function Notice({ icon, text, voice, listen, children }) {
+// A message with an icon. `voice` is the name of a recorded clip in public/voice/<language>.
+export default function Notice({ icon, text, voice, t, children }) {
   return (
     <div className="notice" role="status">
       <span className="notice-icon" aria-hidden="true">{icon}</span>
@@ -9,7 +10,7 @@ export default function Notice({ icon, text, voice, listen, children }) {
         <p className="notice-text">{text}</p>
         {children}
       </div>
-      {voice && <PlayButton sounds={[`/voice/${voice}.mp3`]} label={listen} />}
+      {voice && <PlayButton sounds={[clip(t, voice)]} label={t.listen} />}
     </div>
   );
 }

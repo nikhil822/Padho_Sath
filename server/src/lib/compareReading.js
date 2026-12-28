@@ -11,6 +11,14 @@ export function normalize(word) {
   return word
     .normalize("NFC")
     .toLowerCase()
+    // English: Saaras may write "do not" for "don't", or "color" for "colour".
+    .replace(/^can['’]t/, "cannot")
+    .replace(/^won['’]t/, "willnot")
+    .replace(/n['’]t(?!\p{L})/u, "not")
+    .replace(/['’]ll(?!\p{L})/u, "will")
+    .replace(/['’]re(?!\p{L})/u, "are")
+    .replace(/(?<=col|fav|neighb|flav|harb|hon|lab|hum)our/, "or")
+    .replace(/^grey/, "gray")
     .replace(/\u093C/g, "")          // nukta: ज़ -> ज
     .replace(/\u0901/g, "\u0902")    // chandrabindu -> anusvara: माँ -> मां
     .replace(/[^\p{L}\p{M}\p{N}]/gu, ""); // punctuation, danda, joiners

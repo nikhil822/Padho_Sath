@@ -52,11 +52,16 @@ export async function waitForServer() {
 export const addChild = (name, parentLang) =>
   request("/children", { json: { name, parentLang, consent: true } });
 
+// The parent's language decides the language of every message. Tried again next time if it fails.
+export const saveParentLang = (childId, parentLang) =>
+  request(`/children/${childId}/language`, { json: { parentLang } }).catch(() => {});
+
 export const listPages = (childId) => request(`/pages?childId=${childId}`);
 export const getReport = (pageId) => request(`/pages/${pageId}/report`, { timeout: 45_000 });
 export const getPage = (pageId) => request(`/pages/${pageId}`);
-export const addPage = (childId, text, photoHash) => request("/pages", { json: { childId, text, photoHash } });
-export const addSamplePage = (childId) => request("/pages", { json: { childId, sample: true } });
+export const addPage = (childId, { bookLang, text, photoHash }) =>
+  request("/pages", { json: { childId, bookLang, text, photoHash } });
+export const addSamplePage = (childId, bookLang) => request("/pages", { json: { childId, bookLang, sample: true } });
 
 // Asks until one photo's text is ready.
 async function waitForText(jobId, deadline) {
@@ -72,9 +77,10 @@ async function waitForText(jobId, deadline) {
 // Sends the photos of one lesson and joins their text in order.
 // Returns { text, photoHash }, or { pageId } if these photos were added before.
 // If one photo can't be read, the error has its number (from 0) in `photo`.
-export async function readPhotos(childId, photos) {
+export async function readPhotos(childId, bookLang, photos) {
   const form = new FormData();
   form.append("childId", childId);
+  form.append("bookLang", bookLang);
   photos.forEach((photo, i) => form.append("photo", photo, `page-${i + 1}.jpg`));
   const { pageId, jobIds, photoHash } = await request("/pages/photo", { form, timeout: 180_000 });
   if (pageId) return { pageId };

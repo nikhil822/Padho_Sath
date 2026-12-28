@@ -40,8 +40,8 @@ function shorten(sentence) {
 export function splitSentences(text) {
   return text
     .normalize("NFC")
-    // After । ॥ ? ! and any closing quote; after a full stop and a space (so 2.5 stays whole); at new lines.
-    .split(/(?<=[।॥?!]["”’')]*)(?!["”’')।॥?!])\s*|(?<=\.["”’')]*)\s+|\n+/u)
+    // After । ॥ ? ! and any closing quote; after a full stop and a space (so 2.5 stays whole, and so does "Mr. Rao"); at new lines.
+    .split(/(?<=[।॥?!]["”’')]*)(?!["”’')।॥?!])\s*|(?<=\.["”’')]*)(?<!\b(?:Mr|Mrs|Ms|Dr|St)\.)\s+|\n+/u)
     .map((s) => s.trim())
     .filter((s) => /\p{L}/u.test(s))
     .flatMap(shorten);

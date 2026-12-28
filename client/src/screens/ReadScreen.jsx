@@ -10,14 +10,14 @@ import WordResults from "../components/WordResults.jsx";
 const LOADING = "loading";
 
 // coaching: null | "loading" | "failed" | the reply from /api/coach
-function ResultNotices({ result, coaching, t }) {
+function ResultNotices({ result, coaching, bookLang, t }) {
   if (result.uncertain) {
     const voice = result.reason === "no_speech" ? "noSpeech" : "unclear";
-    return <Notice icon="👂" text={t[voice]} voice={voice} listen={t.listen} />;
+    return <Notice icon="👂" text={t[voice]} voice={voice} t={t} />;
   }
   if (coaching === LOADING) return <Notice icon="⏳" text={t.preparing} />;
   if (coaching?.kind === "praise" || coaching?.kind === "coach") {
-    return <CoachCard coaching={coaching} attemptId={result.attemptId} t={t} />;
+    return <CoachCard coaching={coaching} attemptId={result.attemptId} bookLang={bookLang} t={t} />;
   }
 
   // Either a first mismatch, or coaching couldn't be loaded.
@@ -30,9 +30,9 @@ function ResultNotices({ result, coaching, t }) {
   return (
     <Notice
       icon="💪"
-      text={<>{t.tryAgain} <span lang="hi" translate="no">{words}</span></>}
+      text={<>{t.tryAgain} <span lang={bookLang} translate="no">{words}</span></>}
       voice={missed ? "practiseTogether" : "retry"}
-      listen={t.listen}
+      t={t}
     />
   );
 }
@@ -68,7 +68,7 @@ export default function ReadScreen({ t, ready, load, skip, finishLabel, onFinish
 
   useEffect(() => {
     if (sentence) prepareCoaching(sentence.id);
-  }, [sentence?.id]);
+  }, [sentence?.id, t.lang]);
 
   const recorder = useRecorder({
     onError: setError,
@@ -135,14 +135,14 @@ export default function ReadScreen({ t, ready, load, skip, finishLabel, onFinish
 
       <section className="card" aria-live="polite">
         {result && !result.uncertain ? (
-          <WordResults words={result.words} labels={t.labels} />
+          <WordResults words={result.words} labels={t.labels} lang={sentence.bookLang} />
         ) : (
-          <p className="sentence" lang="hi" translate="no">{sentence.text}</p>
+          <p className="sentence" lang={sentence.bookLang} translate="no">{sentence.text}</p>
         )}
       </section>
 
-      {result && <ResultNotices result={result} coaching={coaching} t={t} />}
-      {result?.reviews?.length > 0 && <ReviewSteps reviews={result.reviews} t={t} />}
+      {result && <ResultNotices result={result} coaching={coaching} bookLang={sentence.bookLang} t={t} />}
+      {result?.reviews?.length > 0 && <ReviewSteps reviews={result.reviews} lang={sentence.bookLang} t={t} />}
       {error && <ErrorNotice code={error} t={t} />}
 
       <div className="actions">

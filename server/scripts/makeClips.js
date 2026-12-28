@@ -1,18 +1,19 @@
 // Records the app's fixed messages once, so they're free and work while the server sleeps.
-// Run `npm run clips` after changing the voice or a Hindi message. Costs about 3 rupees.
+// Run `npm run clips` after changing a voice or a message. Costs about 3 rupees a language.
+// For one language only: npm run clips -- en-IN
 import { mkdir, writeFile } from "node:fs/promises";
 import { STRINGS } from "../../client/src/strings.js";
 import { speak } from "../src/sarvam/tts.js";
 
-const t = STRINGS.hi;
-const folder = new URL("../../client/public/voice/", import.meta.url);
+const LANGS = process.argv[2] ? [process.argv[2]] : Object.keys(STRINGS);
 
-const clips = {
+const messages = (t) => ({
   consent: [t.consentIntro, t.consentVoice, t.consentPhoto, t.consentName, t.consentHow].join(" "),
   waking: t.waking,
   down: t.down,
   readingPhoto: t.readingPhoto,
   checkText: `${t.checkText} ${t.checkTextHint}`,
+  bookLanguage: t.bookLanguage,
   unclear: t.unclear,
   noSpeech: t.noSpeech,
   retry: t.retry,
@@ -21,14 +22,17 @@ const clips = {
   reviewsWaiting: t.reviewsWaiting,
   reviewsDone: t.reviewsDone,
   ...Object.fromEntries(Object.entries(t.errors).map(([code, text]) => [`error-${code}`, text])),
-};
+});
 
-await mkdir(folder, { recursive: true });
-const names = Object.keys(clips);
-// Five at a time, to stay well under Sarvam's rate limit.
-for (let i = 0; i < names.length; i += 5) {
-  await Promise.all(
-    names.slice(i, i + 5).map(async (name) => writeFile(new URL(`${name}.mp3`, folder), await speak(clips[name], 0.9)))
-  );
+for (const lang of LANGS) {
+  const folder = new URL(`../../client/public/voice/${lang.slice(0, 2)}/`, import.meta.url);
+  await mkdir(folder, { recursive: true });
+  const clips = Object.entries(messages(STRINGS[lang]));
+  // Five at a time, to stay well under Sarvam's rate limit.
+  for (let i = 0; i < clips.length; i += 5) {
+    await Promise.all(
+      clips.slice(i, i + 5).map(async ([name, text]) => writeFile(new URL(`${name}.mp3`, folder), await speak(text, 0.9, lang)))
+    );
+  }
+  console.log(`Saved ${clips.length} clips in ${lang}`);
 }
-console.log(`Saved ${names.length} clips`);

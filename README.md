@@ -14,14 +14,14 @@ Many children practise reading at home with a parent who can't read the book the
 
 | Feature | Status |
 |---|---|
-| Read a Hindi sentence aloud and see how each word went | Working |
-| App in Hindi or English | Working |
+| Read a sentence aloud and see how each word went | Working |
+| Hindi and English books, with the app and every message in the parent's language (Hindi or English) | Built, being tested on phones |
 | Add a page by taking a photo of a schoolbook | Working |
 | Add a lesson of up to 5 photos at once | Working |
 | Save pages and progress | Working |
-| Spoken coaching for the parent, in Hindi | Working |
+| Spoken coaching for the parent | Working |
 | Spoken report for the parent after each page | Working |
-| Hard words come back after 1, 3 and 7 days | Built, being tested on phones |
+| Hard words come back after 1, 3 and 7 days | Working |
 | Retelling the page | Planned |
 
 ## How a reading works
@@ -42,13 +42,15 @@ Fixed, tested rules decide the outcome, never an AI language model. We also neve
 ## How the parent is coached
 
 1. Fixed rules pick at most two words. A missed word is coached straight away. A possible mismatch gets another try first, because speech recognition can be mistaken.
-2. Sarvam 105B suggests a simple meaning for the word. Our code checks it, and leaves it out if it is too long, not in Hindi or unkind.
+2. Sarvam 105B suggests a simple meaning for the word. Our code checks it, and leaves it out if it is too long, in the wrong language or unkind.
 3. A fixed sentence says what to do: say the word together, then read the line again.
 4. Bulbul speaks it. The parent presses one big play button, and can also hear the word on its own.
 
 To keep the wait short, the word meanings and the fixed parts of the message are prepared while the child is reading. The parts are then played one after another.
 
 At the end of a page, a spoken report tells the parent how many sentences were read, which words were skipped or sounded different, and which got better.
+
+The parent chooses their language once, and the book's language with each lesson. The two can differ: with an English book and a Hindi-speaking parent, the hard word is spoken in English and everything else, including its meaning, in Hindi.
 
 An unclear reading is never coached. If 105B or Bulbul fails, the parent still gets a recorded message.
 
@@ -123,7 +125,7 @@ Run the tests with `npm test` in `server/`. They use no Sarvam credits. To inclu
 
 `npm run stats` shows how often a word that needed work was correct on the next try, how often parents played the message, and next-day recall: how many hard words were correct at their first review.
 
-`npm run clips` records the app's fixed messages again. Run it after changing the voice in `server/src/sarvam/tts.js`. It costs about ₹3.
+`npm run clips` records the app's fixed messages again. Run it after changing the voice in `server/src/sarvam/tts.js`. It costs about ₹3 for each language.
 
 ## Accuracy
 
@@ -131,11 +133,10 @@ Not measured yet. We will publish results from real readings here, including fal
 
 ## Limitations
 
-- Hindi only for now.
+- Hindi and English only for now.
 - Someone needs to check the text from a photo, which a parent who can't read may not be able to do.
 - Speech recognition can be mistaken, so the app asks for another try and never says "wrong".
 - A child who skips more than half a sentence is asked to read again, and isn't shown the missed words.
-- Spoken messages are in Hindi only for now, even when the app is in English.
 - A word meaning can sometimes be poor. In a check of 28 words, about 2 were.
 - A review shows a word inside its sentence, so the rest of the sentence can give a hint.
 - The free server sleeps when unused, so the first visit can take about a minute.

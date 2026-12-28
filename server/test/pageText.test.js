@@ -45,3 +45,9 @@ test("a very long sentence is broken at commas", () => {
   const part = "राम और श्याम सुबह जल्दी उठकर बाग में गए और खेले"; // 11 words
   assert.deepEqual(splitSentences(`${part}, ${part}, ${part}।`), [`${part},`, `${part},`, `${part}।`]);
 });
+
+test("English sentences are split, but not after Mr. or Dr.", () => {
+  assert.deepEqual(splitSentences('Mr. Rao is here. "Come in!" said Meera. It costs 2.5 rupees.'), [
+    "Mr. Rao is here.", '"Come in!"', "said Meera.", "It costs 2.5 rupees.",
+  ]);
+});

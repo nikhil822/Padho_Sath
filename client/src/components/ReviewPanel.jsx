@@ -10,11 +10,11 @@ export default function ReviewPanel({ reviews, skip, disabled, onStart, onSkip, 
       <h2>🔁 {t.wordReview} {learned > 0 && <span className="learned">🏆 {learned} {t.learned}</span>}</h2>
       {due > 0 && (
         <>
-          <Notice icon="👋" text={t.reviewsDue} voice="reviewsDue" listen={t.listen} />
+          <Notice icon="👋" text={t.reviewsDue} voice="reviewsDue" t={t} />
           <button className="primary" onClick={onStart} disabled={disabled}>🔁 {t.startReview} ({due})</button>
         </>
       )}
-      {!due && waiting > 0 && <Notice icon="🗓️" text={t.reviewsWaiting} voice="reviewsWaiting" listen={t.listen} />}
+      {!due && waiting > 0 && <Notice icon="🗓️" text={t.reviewsWaiting} voice="reviewsWaiting" t={t} />}
       {waiting > 0 && (
         <button className="demo" onClick={onSkip} disabled={disabled}>
           ⏩ {t.demoSkip} {skip > 0 && `(+${skip})`}

@@ -1,5 +1,6 @@
 // The end-of-page report for the parent, worked out from saved outcomes. Fixed rules only.
 import { needsMeaning, splitWords } from "./coaching.js";
+import { MESSAGES } from "./languages.js";
 
 /**
  * @param {{ sentenceId: string, text: string, outcomes: {outcome:string}[] }[]} attempts
@@ -31,16 +32,17 @@ export function pageReport(attempts) {
   return { skipped, different, improved };
 }
 
-// Short parts, like coaching messages. Names at most two words.
-export function reportMessage({ name, read, total, skipped, different }) {
-  const opening =
-    read === total ? `${name} ने पूरा पन्ना पढ़ लिया! बहुत बढ़िया!` : `${name} ने आज अच्छी कोशिश की!`;
+// Parts like a coaching message: [{ text, lang }]. Names at most two words.
+export function reportMessage({ name, read, total, skipped, different, bookLang, parentLang }) {
+  const say = MESSAGES[parentLang];
+  const part = (text) => ({ text, lang: parentLang });
+  const opening = part(read === total ? say.pageDone(name) : say.pagePart(name));
   const practise = [...skipped, ...different].slice(0, 2);
-  if (!practise.length) return [opening, "सारे शब्द अच्छे से पढ़े। शाबाशी दीजिए!"];
+  if (!practise.length) return [opening, part(say.allWell)];
   return [
     opening,
-    practise.length === 1 ? "इस शब्द का थोड़ा और अभ्यास कीजिए।" : "इन दो शब्दों का थोड़ा और अभ्यास कीजिए।",
-    ...practise.map((word) => `${word}।`),
-    "साथ में तीन बार बोलिए।",
+    part(practise.length === 1 ? say.moreOne : say.moreTwo),
+    ...practise.map((word) => ({ text: MESSAGES[bookLang].word(word), lang: bookLang })),
+    part(say.together),
   ];
 }

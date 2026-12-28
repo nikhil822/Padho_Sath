@@ -29,9 +29,14 @@ test("words we couldn't check are left out", () => {
 });
 
 test("the message names at most two words and is never unkind", () => {
-  const base = { name: "आरव", read: 5, total: 5, skipped: [], different: [] };
-  assert.deepEqual(reportMessage(base), ["आरव ने पूरा पन्ना पढ़ लिया! बहुत बढ़िया!", "सारे शब्द अच्छे से पढ़े। शाबाशी दीजिए!"]);
-  const message = reportMessage({ ...base, read: 3, skipped: ["पेड़"], different: ["जाता", "मीठा"] });
+  const say = (input) => reportMessage(input).map((part) => part.text);
+  const base = { bookLang: "hi-IN", parentLang: "hi-IN", name: "आरव", read: 5, total: 5, skipped: [], different: [] };
+  assert.deepEqual(say(base), ["आरव ने पूरा पन्ना पढ़ लिया! बहुत बढ़िया!", "सारे शब्द अच्छे से पढ़े। शाबाशी दीजिए!"]);
+  const message = say({ ...base, read: 3, skipped: ["पेड़"], different: ["जाता", "मीठा"] });
   assert.deepEqual(message, ["आरव ने आज अच्छी कोशिश की!", "इन दो शब्दों का थोड़ा और अभ्यास कीजिए।", "पेड़।", "जाता।", "साथ में तीन बार बोलिए।"]);
   assert.doesNotMatch(message.join(" "), /गलत|ग़लत|खराब/);
+
+  const mixed = reportMessage({ ...base, bookLang: "en-IN", skipped: ["tree"] });
+  assert.deepEqual(mixed.map((part) => part.lang), ["hi-IN", "hi-IN", "en-IN", "hi-IN"]);
+  assert.equal(reportMessage({ ...base, parentLang: "en-IN" })[0].text, "आरव finished the whole page! Wonderful!");
 });

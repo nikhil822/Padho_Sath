@@ -1,11 +1,17 @@
 // All interface text. The reading sentence is never here: it stays in its own language.
 export const LANGUAGES = [
-  { code: "hi", name: "हिंदी" },
-  { code: "en", name: "English" },
+  { code: "hi-IN", name: "हिंदी", letter: "अ" },
+  { code: "en-IN", name: "English", letter: "A" },
 ];
 
+// A recorded message in the parent's language. Made by `npm run clips` in server/.
+export const clip = (t, name) => `/voice/${t.lang.slice(0, 2)}/${name}.mp3`;
+
 export const STRINGS = {
-  hi: {
+  "hi-IN": {
+    lang: "hi-IN",
+    parentLanguage: "आप कौन सी भाषा बोलते हैं?",
+    bookLanguage: "किताब किस भाषा में है?",
     report: "माता-पिता के लिए रिपोर्ट",
     sentencesRead: "वाक्य पढ़े",
     nothingRead: "अभी कोई वाक्य नहीं पढ़ा। पहले कुछ वाक्य पढ़ें।",
@@ -32,7 +38,7 @@ export const STRINGS = {
     practiseTogether: "इस वाक्य को बच्चे के साथ मिलकर बोलिए, फिर उसे दोबारा पढ़ने दीजिए।",
     consentName: "संदेश में बच्चे का नाम बोलने के लिए, नाम भी Sarvam को भेजा जाएगा।",
     consentHow: "अगर आप सहमत हैं, तो बच्चे का नाम लिखकर नीचे वाला बड़ा बटन दबाइए।",
-    chooseLanguage: "ऐप की भाषा",
+    chooseLanguage: "आपकी भाषा",
     start: "पढ़ना शुरू करें",
     stop: "पढ़ लिया",
     sending: "सुन रहे हैं…",
@@ -92,7 +98,10 @@ export const STRINGS = {
       other: "कुछ रुकावट आई। चलो, फिर से कोशिश करें।",
     },
   },
-  en: {
+  "en-IN": {
+    lang: "en-IN",
+    parentLanguage: "Which language do you speak?",
+    bookLanguage: "Which language is the book in?",
     report: "Report for the parent",
     sentencesRead: "sentences read",
     nothingRead: "No sentences have been read yet. Read a few first.",
@@ -119,7 +128,7 @@ export const STRINGS = {
     practiseTogether: "Say this sentence together with your child, then let them read it again.",
     consentName: "Your child's name will also be sent to Sarvam, so the messages can say it aloud.",
     consentHow: "If you agree, write your child's name and press the big button below.",
-    chooseLanguage: "App language",
+    chooseLanguage: "Your language",
     start: "Start reading",
     stop: "I've finished",
     sending: "Listening…",

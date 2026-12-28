@@ -226,3 +226,8 @@ input:focus-visible, textarea:focus-visible { outline: 3px solid var(--brand); o
 @media (prefers-reduced-motion: reduce) {
   .primary.recording { animation: none; }
 }
+
+.language-choice { display: grid; gap: 8px; }
+.language-buttons { display: flex; gap: 8px; }
+.language-buttons button { flex: 1; min-height: 56px; font-size: 20px; color: var(--ink); background: #fff; border: 2px solid #cdb994; }
+.language-buttons button[aria-pressed="true"] { background: #fdebc8; border: 3px solid var(--brand); }
