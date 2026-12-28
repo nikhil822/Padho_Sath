@@ -3,7 +3,7 @@
 import { sarvam, SarvamError } from "./request.js";
 
 /**
- * @param {{ audio: Buffer, mimeType: string, language: string }} input
+ * @param {{ audio: Buffer, mimeType: string, language?: string }} input  Without a language, Saaras detects it.
  * @returns {Promise<{ transcript: string, words: {text:string,start:number|null,end:number|null}[] }>}
  */
 export async function transcribe({ audio, mimeType, language }) {
@@ -13,7 +13,7 @@ export async function transcribe({ audio, mimeType, language }) {
   form.append("model", "saaras:v4");
   form.append("mode", "verbatim"); // keep the child's slips and repeats
   form.append("timestamp_granularity", "word");
-  form.append("language_code", language);
+  if (language) form.append("language_code", language);
   // Never send `keyterms`: it could push the model towards the right answer.
 
   const reply = await sarvam("speech-to-text", "/speech-to-text", { form });

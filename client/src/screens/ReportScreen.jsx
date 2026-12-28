@@ -12,7 +12,7 @@ const LISTS = [
   { key: "improved", icon: "⭐" },
 ];
 
-export default function ReportScreen({ t, ready, pageId, onReadAgain, onHome }) {
+export default function ReportScreen({ t, ready, pageId, onRetell, onReadAgain, onHome }) {
   const [report, setReport] = useState(null);
   const [error, setError] = useState(null);
 
@@ -45,6 +45,8 @@ export default function ReportScreen({ t, ready, pageId, onReadAgain, onHome }) 
         <Notice icon="📖" text={t.nothingRead} />
       )}
 
+      {report.read > 0 && <button className="primary" onClick={onRetell}>🗣️ {t.retell}</button>}
+
       {LISTS.filter(({ key }) => report[key].length > 0).map(({ key, icon }) => (
         <section key={key} className={`report-list ${key}`}>
           <h3>{icon} {t.reportLists[key]}</h3>
@@ -54,7 +56,7 @@ export default function ReportScreen({ t, ready, pageId, onReadAgain, onHome }) 
 
       <div className="actions">
         <button className="secondary" onClick={onReadAgain}>📖 {t.readPageAgain}</button>
-        <button className="primary" onClick={onHome}>🏠 {t.myPages}</button>
+        <button className="secondary" onClick={onHome}>🏠 {t.myPages}</button>
       </div>
     </div>
   );

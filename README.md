@@ -15,14 +15,14 @@ Many children practise reading at home with a parent who can't read the book the
 | Feature | Status |
 |---|---|
 | Read a sentence aloud and see how each word went | Working |
-| Hindi and English books, with the app and every message in the parent's language (Hindi or English) | Built, being tested on phones |
+| Hindi and English books, with the app and every message in the parent's language (Hindi or English) | Working |
 | Add a page by taking a photo of a schoolbook | Working |
 | Add a lesson of up to 5 photos at once | Working |
 | Save pages and progress | Working |
 | Spoken coaching for the parent | Working |
 | Spoken report for the parent after each page | Working |
 | Hard words come back after 1, 3 and 7 days | Working |
-| Retelling the page | Planned |
+| Retelling the page in the child's own words | Built, being tested on phones |
 
 ## How a reading works
 
@@ -62,6 +62,12 @@ An unclear reading is never coached. If 105B or Bulbul fails, the parent still g
 
 Every reading counts, so reading the page again on the day a word is due is also a review. The "Demo: skip to tomorrow" button shows the schedule without waiting, and demo results are left out of our numbers.
 
+## How retelling works
+
+1. After reading, the child closes the book and says what the page was about, in Hindi or English.
+2. Sarvam 105B picks the sentences the child talked about, and must quote the child's words for each one. Our code drops any quote the child didn't say.
+3. The app shows what the child remembered, and gives the parent one question to ask. There is no score, and what the child said is never saved.
+
 ## Architecture
 
 ```
@@ -89,7 +95,7 @@ Phone browser (React)  ->  Express server  ->  Sarvam Document AI (page photo to
 | Document AI | Reading text from a page photo | In use |
 | Bulbul v4 Flash (text to speech) | Speaking to the parent | In use |
 | Sarvam 105B | A simple meaning for a hard word | In use |
-| Sarvam 105B | Checking the retelling | Planned |
+| Sarvam 105B | Comparing the retelling with the page, and one question to ask | In use |
 
 ## Privacy
 
@@ -139,4 +145,5 @@ Not measured yet. We will publish results from real readings here, including fal
 - A child who skips more than half a sentence is asked to read again, and isn't shown the missed words.
 - A word meaning can sometimes be poor. In a check of 28 words, about 2 were.
 - A review shows a word inside its sentence, so the rest of the sentence can give a hint.
+- In a retelling, the app can miss something the child said, especially in very different words.
 - The free server sleeps when unused, so the first visit can take about a minute.

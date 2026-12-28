@@ -4,6 +4,8 @@ import { rateLimit } from "express-rate-limit";
 const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 export const isId = (value) => typeof value === "string" && UUID.test(value);
 
+export const AUDIO_TYPE = /^(audio\/[\w.+-]+|video\/(webm|mp4))$/;
+
 // How many days the demo button has skipped ahead. 0 for real use.
 export const toSkip = (value) => {
   const days = Number(value);

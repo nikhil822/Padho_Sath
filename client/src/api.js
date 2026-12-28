@@ -107,6 +107,13 @@ export function sendReading(sentenceId, audio, skip) {
   return request("/read", { form, timeout: 45_000 });
 }
 
+export function sendRetelling(pageId, audio) {
+  const form = new FormData();
+  form.append("pageId", pageId);
+  form.append("audio", audio, "retelling");
+  return request("/retell", { form, timeout: 45_000 });
+}
+
 export const getCoaching = (attemptId) => request("/coach", { json: { attemptId }, timeout: 45_000 });
 
 // Gets coaching ready while the child reads. Coaching still works without it, so a failure is ignored.

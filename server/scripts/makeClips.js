@@ -21,6 +21,9 @@ const messages = (t) => ({
   reviewsDue: t.reviewsDue,
   reviewsWaiting: t.reviewsWaiting,
   reviewsDone: t.reviewsDone,
+  retellPrompt: t.retellPrompt,
+  retellNoSpeech: t.retellNoSpeech,
+  askMore: t.askMore,
   ...Object.fromEntries(Object.entries(t.errors).map(([code, text]) => [`error-${code}`, text])),
 });
 

@@ -1,7 +1,7 @@
 import express from "express";
 import { createApp } from "./createApp.js";
 import { connect } from "./db/connect.js";
-import { explainWords } from "./sarvam/llm.js";
+import { compareRetelling, explainWords } from "./sarvam/llm.js";
 import { transcribe } from "./sarvam/stt.js";
 import { speak } from "./sarvam/tts.js";
 import { getPageJob, startPageJob } from "./sarvam/vision.js";
@@ -28,6 +28,7 @@ const app = createApp({
   getPageJob,
   speak,
   explainWords,
+  compareRetelling,
   clientOrigin: CLIENT_ORIGIN,
 });
 

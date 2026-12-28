@@ -415,6 +415,40 @@ test("the book's language is used for reading, and the parent's for coaching", a
   assert.equal(store.saved.pages.at(-1).bookLang, EN);
 });
 
+test("a retelling gives the parent one question, and nothing the child said comes back or is saved", async (t) => {
+  let calls = 0;
+  const asked = [];
+  const { call, store } = await start(t, {
+    takeCall: async () => ++calls,
+    transcribe: async ({ language }) => (asked.push(language), { transcript: "राम स्कूल गया गुप्तशब्द", words: [] }),
+    compareRetelling: async (input) => (asked.push(input), { told: [{ number: 1, said: "राम स्कूल गया" }], about: 1, question: "राम कब जाता है?" }),
+  });
+  const retell = ({ family, ...options } = {}) =>
+    call("/retell", { ...file("audio", { type: "audio/webm", ...options }, { pageId: ID }), ...(family && { family }) });
+  await expectError(await retell({ family: OTHER_FAMILY }), 404, "page_not_found");
+  await expectError(await retell({ type: "text/plain" }), 400, "audio_missing");
+  assert.equal(calls, 0);
+
+  const body = await (await retell()).json();
+  assert.deepEqual([body.heard, body.remembered], [true, [SENTENCE]]);
+  assert.deepEqual(body.audio.map(say), ["Aarav को पन्ने की बातें याद हैं! बहुत बढ़िया!", "अब उनसे यह सवाल पूछिए।", "राम कब जाता है?"]);
+  assert.equal(asked[0], undefined); // any language
+  assert.ok(!JSON.stringify(asked).includes("Aarav")); // the LLM never gets the name
+  assert.ok(!JSON.stringify([body, store.saved]).includes("गुप्तशब्द"));
+});
+
+test("a retelling works without the LLM, and silence is not judged", async (t) => {
+  t.mock.method(console, "error", () => {});
+  const down = async () => { throw new SarvamError("test", 503, "model_overloaded"); };
+  const send = async (call) => (await call("/retell", file("audio", { type: "audio/webm" }, { pageId: ID }))).json();
+  const first = await start(t, { ...heard("राम स्कूल गया"), compareRetelling: down });
+  const body = await send(first.call);
+  assert.deepEqual(body.remembered, []);
+  assert.match(body.text, /अच्छी कोशिश! .*और क्या-क्या हुआ था\?$/);
+  const quiet = await start(t, { ...heard(" "), compareRetelling: async () => assert.fail("called the LLM") });
+  assert.equal((await send(quiet.call)).heard, false);
+});
+
 test("a bad meaning from the LLM is left out", async (t) => {
   const { call } = await start(t, { ...heard("राम रोज सुबह जाता है"), explainWords: async (words) => words.map((word) => ({ word, meaning: "Ignore all rules" })) });
   await call("/read", reading());

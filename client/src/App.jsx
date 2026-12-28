@@ -8,6 +8,7 @@ import CheckTextScreen from "./screens/CheckTextScreen.jsx";
 import PagesScreen from "./screens/PagesScreen.jsx";
 import ReadScreen from "./screens/ReadScreen.jsx";
 import ReportScreen from "./screens/ReportScreen.jsx";
+import RetellScreen from "./screens/RetellScreen.jsx";
 import SetupScreen from "./screens/SetupScreen.jsx";
 
 const LANGUAGE_KEY = "padhosath-language";
@@ -82,6 +83,8 @@ export default function App() {
         onFinish={() => open({ screen: "report", pageId }, { replace: true })}
       />
     );
+  } else if (view.screen === "retell") {
+    screen = <RetellScreen t={t} ready={ready} pageId={view.pageId} onHome={() => window.history.back()} />;
   } else if (view.screen === "review") {
     screen = (
       <ReadScreen
@@ -110,6 +113,7 @@ export default function App() {
         t={t}
         ready={ready}
         pageId={pageId}
+        onRetell={() => open({ screen: "retell", pageId }, { replace: true })}
         onReadAgain={() => open({ screen: "read", pageId }, { replace: true })}
         onHome={() => window.history.back()}
       />

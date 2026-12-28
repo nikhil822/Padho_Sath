@@ -5,12 +5,13 @@ import { childrenRouter } from "./routes/children.js";
 import { attemptsRouter, coachRouter } from "./routes/coach.js";
 import { pagesRouter } from "./routes/pages.js";
 import { readRouter } from "./routes/read.js";
+import { retellRouter } from "./routes/retell.js";
 import { reviewsRouter } from "./routes/reviews.js";
 import { fail, perIp, requireFamily } from "./routes/shared.js";
 import { SarvamError } from "./sarvam/request.js";
 
 // The database and Sarvam calls are passed in, so tests can replace them.
-// deps: { store, takeCall, transcribe, startPageJob, getPageJob, speak, explainWords }
+// deps: { store, takeCall, transcribe, startPageJob, getPageJob, speak, explainWords, compareRetelling }
 export function createApp({ express: expressFactory = express, clientOrigin, ...deps }) {
   const app = expressFactory();
   app.set("trust proxy", 1); // Render sits in front, so read the real visitor IP
@@ -21,6 +22,7 @@ export function createApp({ express: expressFactory = express, clientOrigin, ...
   app.use("/api/children", childrenRouter(deps));
   app.use("/api/pages", pagesRouter(deps));
   app.use("/api/read", readRouter(deps));
+  app.use("/api/retell", retellRouter(deps));
   app.use("/api/reviews", reviewsRouter(deps));
   app.use("/api/coach", coachRouter(deps));
   app.use("/api/attempts", attemptsRouter(deps));

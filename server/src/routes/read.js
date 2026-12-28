@@ -3,9 +3,7 @@ import { compareReading } from "../lib/compareReading.js";
 import { splitWords } from "../lib/coaching.js";
 import { toOutcomes } from "../lib/outcomes.js";
 import { planReviews } from "../lib/schedule.js";
-import { fail, isId, perFamily, perIp, toSkip, uploadOne } from "./shared.js";
-
-const AUDIO_TYPE = /^(audio\/[\w.+-]+|video\/(webm|mp4))$/;
+import { AUDIO_TYPE, fail, isId, perFamily, perIp, toSkip, uploadOne } from "./shared.js";
 
 export function readRouter({ store, transcribe, takeCall }) {
   const router = Router();

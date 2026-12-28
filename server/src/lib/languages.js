@@ -20,6 +20,10 @@ export const MESSAGES = {
     moreOne: "इस शब्द का थोड़ा और अभ्यास कीजिए।",
     moreTwo: "इन दो शब्दों का थोड़ा और अभ्यास कीजिए।",
     together: "साथ में तीन बार बोलिए।",
+    remembered: (name) => `${name} को पन्ने की बातें याद हैं! बहुत बढ़िया!`,
+    retellTried: (name) => `${name} ने अपनी बात बताई। अच्छी कोशिश!`,
+    askThis: "अब उनसे यह सवाल पूछिए।",
+    anythingElse: "पन्ने में और क्या-क्या हुआ था?",
   },
   "en-IN": {
     praise: (name) => `${name} read this sentence very well. Tell them, well done!`,
@@ -35,5 +39,9 @@ export const MESSAGES = {
     moreOne: "Practise this word a little more.",
     moreTwo: "Practise these two words a little more.",
     together: "Say it together three times.",
+    remembered: (name) => `${name} remembers what was on the page! Wonderful!`,
+    retellTried: (name) => `${name} told you about it. Good effort!`,
+    askThis: "Now ask them this question.",
+    anythingElse: "What else happened on the page?",
   },
 };

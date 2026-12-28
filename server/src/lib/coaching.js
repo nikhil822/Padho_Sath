@@ -46,15 +46,18 @@ const SCRIPT = {
   "en-IN": /^[\p{Script=Latin}\s,'’-]+$/u,
 };
 
+export const isScript = (text, lang) => SCRIPT[lang].test(text);
+export const isKind = (text) => !text.split(/\s+/).some((word) => UNKIND.includes(normalize(word)));
+
 // Returns a meaning that is safe to say aloud in the parent's language, or null.
 export function checkMeaning(word, meaning, parentLang) {
   if (typeof meaning !== "string") return null;
   const text = meaning.trim().replace(/[।.]+$/, "").trim();
   const words = text.split(/\s+/).map(normalize);
   if (text.length < 2 || text.length > 60 || words.length > 8) return null;
-  if (!SCRIPT[parentLang].test(text)) return null;
+  if (!isScript(text, parentLang)) return null;
   if (words.includes(normalize(word))) return null; // explains nothing
-  if (words.some((w) => UNKIND.includes(w))) return null;
+  if (!isKind(text)) return null;
   return text;
 }
 
