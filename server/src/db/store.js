@@ -277,5 +277,16 @@ export function createStore(db) {
                 (created_at at time zone 'Asia/Kolkata')::date::text as day
          from attempts order by created_at`
       ),
+
+    // For `npm run accuracy`: the last few hours of readings, one family after another, with no names.
+    listReadings: (hours) =>
+      rows(
+        `select a.id, p.child_id as "childId", p.reading_lang as "bookLang", s.text, a.outcomes,
+                to_char(a.created_at at time zone 'Asia/Kolkata', 'HH24:MI') as time
+         from attempts a join sentences s on s.id = a.sentence_id join pages p on p.id = s.page_id
+         where a.created_at > now() - $1::float * interval '1 hour'
+         order by min(a.created_at) over (partition by p.child_id), p.child_id, a.created_at`,
+        [hours]
+      ),
   };
 }
