@@ -1,0 +1,394 @@
+{
+ "photo1": [
+  {
+   "filename": "page.png",
+   "page_count": 1,
+   "status": "completed",
+   "language": "hi-IN",
+   "partial": false,
+   "warnings": [],
+   "source_file": {
+    "url": "https://saas-prod-akshar-uploads.s3.ap-south-1.amazonaws.com/01a2a6fb-8f08-7460-9804-d9d730ffcddb/01a2a6fb-8f0d-7285-8005-2c7a9d14d8c4/jobs/01a2c09b-ff86-7224-b644-db4e74c2429e/input/01a2c09b-ff86-739b-ac92-7dc4d9dab484?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Checksum-Mode=ENABLED&X-Amz-Credential=ASIAXII5LRIZSW6OKX4G%2F20261229%2Fap-south-1%2Fs3%2Faws4_request&X-Amz-Date=20261229T070300Z&X-Amz-Expires=11914&X-Amz-Security-Token=IQoJb3JpZ2luX2VjEAQaCmFwLXNvdXRoLTEiRzBFAiEA%2BBgGGm2MD5wAi4HV%2BtVghqcmFDqgNdxmmxPRiWh1JCECIDCg97bxvEdClXWOMsL0g1IqMtolKhwHwxX8E7Ue4ROsKswFCM3%2F%2F%2F%2F%2F%2F%2F%2F%2F%2FwEQABoMNDk4ODE0NjUwOTMxIgyzbDyMIEPFszZSgPIqoAVCes%2Bpfh1bFlIsqVpfWTe8vkx10WkkH5PcB8thsuCI91Iy8OoitPgzIeyPd8S2oRiRC5ZcfZyEvt30bo2q7ex1TTqKZu23tO3jpXq6NjIg2ItRJtKXe4JDskyZRLTHl32yNZcW6GgFFLvMtUhiZUTO3V%2ByDvy%2F%2FUylIEauRasMjXutrrbsjalick3%2BWJuFygpgEfONkH96IOnfid6u8EmH9a%2FNt97NXLiqiq9Qae0stHSYmsATeUy67YB61EcwWdjd2AcYglD1DQK5qXucPrQl20AW%2BxsLgHTnm3jhG0bopDTDkhRTfk0uznURwVoF5n2UCgodMkM8vRLAXs0Ui%2FaqgEa8T2juLn0fE1H6CO1agMhyIA9r%2FAQUR9alOiTppU4xNCZuoz8Wksq1QKhxVP2aYF%2BHgfFati0kCLImw5yMxxtYdLoQ0rVP8i2QvQ41InR88RmyC2zM%2BZb1%2FHZCX4qD878ti654xKvezx6NYhTlv2s9ZpyenbuJ9pgWSmhB0Bml%2BPWWs%2Bvh7ajDBKcCMkau%2FyKQkecS2CNxUSb%2BotVRuq%2F0T3%2B4KMzBBdudNpiKJpGtdgqRAh5oi2hruO%2BOIEh9yH9PVf566rlz4t0fpoBNXH%2BPr%2B8TwD%2BLtUK9VFb3tdipQCeoBakGwa9QNQf8glhe0wC6ZHE3ddZr54%2FecsmFLmxQGUpkl%2Fcs18NAY%2FU5ojAmQM05aDI8GUpylzhhhYDNik1IAmyTpXlm%2BcKOrZnDCkGO%2Fot101ibau6MPnG3OmxhTng8mqgNayqkpRFovyTNgjjoaIcogV%2FSQVX%2FG5%2FfBQYUV%2BtGwQjRFt0Neq4tSBa%2FgbqOYqz4BnqPRRrRBF6OBQWG59Huv2ixtfJyP6t5yRESQkTI2wVHJaI57czT658wme3M2QY6kAGVAqqF%2FmsXSAbS0de2Q3CQIMRpxBWTBkZHLySACAcLE30GUY303zpi6Z%2FqZbGTHi8GjXepCeMaJerzb%2BOzaI5x7pFmN4JFR0b1%2FJRWCZTiDhEb0mX7uj2SiKqO9vHj5BpWpQe9QUxppusvr0n4f%2BJ9w2AfakjlkTXnNdWKsBK1OTVElB2RvkbSIEWxol1mYHc%3D&X-Amz-SignedHeaders=host&x-id=GetObject&X-Amz-Signature=94e56bfd079e95d315f409a4fbfbf805981c6586def2baa077c463f4510a6d4a",
+    "expires_at": "2026-12-29T10:21:35Z"
+   },
+   "pages": [
+    {
+     "page_num": 1,
+     "status": "completed",
+     "image_width": 1000,
+     "image_height": 1400,
+     "rotation_cw": 0,
+     "blocks": [
+      {
+       "block_id": "p1-b1",
+       "text": "रिमझिम                                                               कक्षा 3\n\nपाठ 4\n\nचतुर कौआ",
+       "layout_tag": "header",
+       "reading_order": 1,
+       "coordinates": {
+        "x1": 38.02,
+        "y1": 37.32,
+        "x2": 956.64,
+        "y2": 252.4
+       },
+       "bbox_norm": [
+        0.038020000000000005,
+        0.02665714285714286,
+        0.9566399999999999,
+        0.1802857142857143
+       ]
+      },
+      {
+       "block_id": "p1-b2",
+       "text": "गर्मी के दिन थे। एक कौआ बहुत प्यासा\nथा। वह पानी की खोज में इधर-उधर\nउड़ रहा था। उसने एक बगीचे में घड़ा\nदेखा। घड़े में पानी बहुत कम था और\nकौए की चोंच वहाँ तक नहीं पहुँच रही",
+       "layout_tag": "paragraph",
+       "reading_order": 2,
+       "coordinates": {
+        "x1": 49,
+        "y1": 260,
+        "x2": 472,
+        "y2": 495
+       },
+       "bbox_norm": [
+        0.049,
+        0.18571428571428572,
+        0.472,
+        0.3535714285714286
+       ]
+      },
+      {
+       "block_id": "p1-b3",
+       "text": "थी। उसने डॉ. राव के घर के पास कुछ\nकंकड़ देखे।",
+       "layout_tag": "paragraph",
+       "reading_order": 3,
+       "coordinates": {
+        "x1": 518,
+        "y1": 260,
+        "x2": 926,
+        "y2": 350
+       },
+       "bbox_norm": [
+        0.518,
+        0.18571428571428572,
+        0.926,
+        0.25
+       ]
+      },
+      {
+       "block_id": "p1-b4",
+       "text": "“मैं क्या करूँ?” कौए ने सोचा। फिर\nउसने एक-एक करके कंकड़ घड़े में\nडाले। पानी धीरे-धीरे ऊपर",
+       "layout_tag": "paragraph",
+       "reading_order": 4,
+       "coordinates": {
+        "x1": 517,
+        "y1": 367,
+        "x2": 903,
+        "y2": 505
+       },
+       "bbox_norm": [
+        0.517,
+        0.2621428571428571,
+        0.903,
+        0.3607142857142857
+       ]
+      },
+      {
+       "block_id": "p1-b5",
+       "text": "21",
+       "layout_tag": "page-number",
+       "reading_order": 5,
+       "coordinates": {
+        "x1": 487,
+        "y1": 518,
+        "x2": 511,
+        "y2": 539
+       },
+       "bbox_norm": [
+        0.487,
+        0.37,
+        0.511,
+        0.385
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "photo2": [
+  {
+   "filename": "page.png",
+   "page_count": 1,
+   "status": "completed",
+   "language": "hi-IN",
+   "partial": false,
+   "warnings": [],
+   "source_file": {
+    "url": "https://saas-prod-akshar-uploads.s3.ap-south-1.amazonaws.com/01a2a6fb-8f08-7460-9804-d9d730ffcddb/01a2a6fb-8f0d-7285-8005-2c7a9d14d8c4/jobs/01a2c09b-ff9a-7bad-b201-76b500614f35/input/01a2c09b-ff9a-7d27-8bdc-0056062d002d?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Checksum-Mode=ENABLED&X-Amz-Credential=ASIAXII5LRIZ3BTYO3ER%2F20261229%2Fap-south-1%2Fs3%2Faws4_request&X-Amz-Date=20261229T070300Z&X-Amz-Expires=869&X-Amz-Security-Token=IQoJb3JpZ2luX2VjEAEaCmFwLXNvdXRoLTEiRjBEAiBhx%2BwFstTv3XdOVI196csSbd9Xb3i9EjJ6LYR8j9Kc3gIgVUlHhZJSID1CM9AYQXJjfES2XiNRvoBlq5rljGi55TUqzAUIy%2F%2F%2F%2F%2F%2F%2F%2F%2F%2F%2FARAAGgw0OTg4MTQ2NTA5MzEiDN25Wkw3gGE%2BpOSyNiqgBQGoFCvOFmBkVDFNXunTEpZ%2FhEl9jwE2Bz766JRYSqJ9hf4vNTmxTczdtBMyVWaYJLcsUn6RTf7rQZrVD9%2Fd8G8MuNWyMxR%2FirQJsLCzJ38aFGU%2Fmecgfk1qHTsrIYeocmDpQoWf0J9L4Ue2pmh%2BQm%2FlyA71mI%2FcySeMkMfLEHfirqaHlBn0aH1hJci8%2BXYvXs%2BTkjH6MsXQCSCi1VNVK%2BD7aWZ1p0DAgroaiF9rFnhP4IFYoO7dS4eLZhE4FRSuP6MeGm%2B%2Fadey24rVwGfVA10NFBUPpWYCIsiOz3ATT9grDX8%2BCm5vKJAuHnVY6iJ%2BfvQ5uihj3mKjFdjbONpHII4COF4QJH224cKhn8UINXSJroRT4qEQeiwhg%2FvBrWDgG7ppRvMmCdTr0XRZji%2FOThD3aEiUnYfTFB%2Fp1HeZvY1e8fsrgrXfzgeZG07egV9ScYRhC0Q7yCiLRsloOapXnstbt6QaNtTwVS0%2FANTVlacuwja0g3xhAOAOIMG1inV7PZFNz1Li7Ps7rGfEsTuvjspmlkPoMmpUD8NXmk8EXO3E3TYLntJKslTbJ%2FEeduEwdrhFIH37f6j2uKnDs8DmVEX73QyrUTcyDjf4vXkv8N8RjXInRoct3A0V7GxV2ucs1bWSDRcN7GQ0gDVnPY69xS215hBakRC2z%2BKK3DPx4itCSQn3aQUvJwDx6RqWJ6kikf6W4jJjmwurRyeXYW4A3cxvZdrnVOgQBckrlotRZ2RzjxzhwLq0anvkSR393b2vUIwfIeVSFxB6ufwqAbMEnVPU7zGbPGqdB%2FRiKnktzOyYNS%2FWPLSgVh12tG2KXa%2F4azSjd8jOThsUgG98SLTHhL8PFh9W0YeA8crv%2F073MqKCb5A2GTTMORN0LmRXW9NyZzD0lszZBjqRAVcv3GfCfugf7RWS%2BWOy8910oj5VDq%2FKzoVspddXEhQAN4Dd16ZWAH9%2Bkd36tcqfbt7uPjYVaLREsCZLLLcEnOwdsQyBtnyeOSpudlBqmOnvCYW0pH3SWwrZIEBiSYFPFtqZ0hoCsre05StL1sjyiVF9bmu9H94aB4fJVXFpUC8ZHKJeBW8frzSHMb6w8qbeJbU%3D&X-Amz-SignedHeaders=host&x-id=GetObject&X-Amz-Signature=29907d47a54c4e14a721bc546aa553e934dd813cb9037c639a86d83384fe936e",
+    "expires_at": "2026-12-29T07:17:30Z"
+   },
+   "pages": [
+    {
+     "page_num": 1,
+     "status": "completed",
+     "image_width": 1000,
+     "image_height": 1400,
+     "rotation_cw": 0,
+     "blocks": [
+      {
+       "block_id": "p1-b1",
+       "text": "रिमझिम\nआ गया। कौए ने पानी पिया और खुश होकर उड़ गया।",
+       "layout_tag": "paragraph",
+       "reading_order": 1,
+       "coordinates": {
+        "x1": 51,
+        "y1": 49,
+        "x2": 634,
+        "y2": 124
+       },
+       "bbox_norm": [
+        0.051,
+        0.035,
+        0.634,
+        0.08857142857142856
+       ]
+      },
+      {
+       "block_id": "p1-b2",
+       "text": "कक्षा 3",
+       "layout_tag": "header",
+       "reading_order": 2,
+       "coordinates": {
+        "x1": 884,
+        "y1": 55,
+        "x2": 943,
+        "y2": 78
+       },
+       "bbox_norm": [
+        0.884,
+        0.039285714285714285,
+        0.943,
+        0.055714285714285716
+       ]
+      },
+      {
+       "block_id": "p1-b3",
+       "text": "कविता",
+       "layout_tag": "section-title",
+       "reading_order": 3,
+       "coordinates": {
+        "x1": 52,
+        "y1": 149,
+        "x2": 153,
+        "y2": 191
+       },
+       "bbox_norm": [
+        0.052,
+        0.10642857142857143,
+        0.153,
+        0.13642857142857143
+       ]
+      },
+      {
+       "block_id": "p1-b4",
+       "text": "काला कौआ आता है\nकाँव-काँव वह गाता है\nसबको रोज़ जगाता है",
+       "layout_tag": "paragraph",
+       "reading_order": 4,
+       "coordinates": {
+        "x1": 52,
+        "y1": 207,
+        "x2": 293,
+        "y2": 344
+       },
+       "bbox_norm": [
+        0.052,
+        0.14785714285714285,
+        0.293,
+        0.24571428571428572
+       ]
+      },
+      {
+       "block_id": "p1-b5",
+       "text": "अभ्यास",
+       "layout_tag": "section-title",
+       "reading_order": 5,
+       "coordinates": {
+        "x1": 54,
+        "y1": 374,
+        "x2": 160,
+        "y2": 410
+       },
+       "bbox_norm": [
+        0.054,
+        0.2671428571428571,
+        0.16,
+        0.29285714285714287
+       ]
+      },
+      {
+       "block_id": "p1-b6",
+       "text": "प्रश्नों के उत्तर दो।",
+       "layout_tag": "section-title",
+       "reading_order": 6,
+       "coordinates": {
+        "x1": 52,
+        "y1": 438,
+        "x2": 285,
+        "y2": 483
+       },
+       "bbox_norm": [
+        0.052,
+        0.31285714285714283,
+        0.285,
+        0.345
+       ]
+      },
+      {
+       "block_id": "p1-b7",
+       "text": "1. कौआ क्या खोज रहा था?",
+       "layout_tag": "paragraph",
+       "reading_order": 7,
+       "coordinates": {
+        "x1": 64,
+        "y1": 500,
+        "x2": 373,
+        "y2": 539
+       },
+       "bbox_norm": [
+        0.064,
+        0.35714285714285715,
+        0.373,
+        0.385
+       ]
+      },
+      {
+       "block_id": "p1-b8",
+       "text": "2. घड़ा कहाँ रखा था?",
+       "layout_tag": "paragraph",
+       "reading_order": 8,
+       "coordinates": {
+        "x1": 64,
+        "y1": 548,
+        "x2": 307,
+        "y2": 587
+       },
+       "bbox_norm": [
+        0.064,
+        0.3914285714285714,
+        0.307,
+        0.41928571428571426
+       ]
+      },
+      {
+       "block_id": "p1-b9",
+       "text": "खाली जगह भरो।",
+       "layout_tag": "section-title",
+       "reading_order": 9,
+       "coordinates": {
+        "x1": 53,
+        "y1": 611,
+        "x2": 283,
+        "y2": 654
+       },
+       "bbox_norm": [
+        0.053,
+        0.43642857142857144,
+        0.283,
+        0.46714285714285714
+       ]
+      },
+      {
+       "block_id": "p1-b10",
+       "text": "1. कौआ बहुत ______ था।",
+       "layout_tag": "paragraph",
+       "reading_order": 10,
+       "coordinates": {
+        "x1": 64,
+        "y1": 673,
+        "x2": 396,
+        "y2": 713
+       },
+       "bbox_norm": [
+        0.064,
+        0.4807142857142857,
+        0.396,
+        0.5092857142857142
+       ]
+      },
+      {
+       "block_id": "p1-b11",
+       "text": "2. घड़े में ______ कम था।",
+       "layout_tag": "paragraph",
+       "reading_order": 11,
+       "coordinates": {
+        "x1": 63,
+        "y1": 722,
+        "x2": 390,
+        "y2": 761
+       },
+       "bbox_norm": [
+        0.063,
+        0.5157142857142857,
+        0.39,
+        0.5435714285714286
+       ]
+      },
+      {
+       "block_id": "p1-b12",
+       "text": "नए शब्द",
+       "layout_tag": "section-title",
+       "reading_order": 12,
+       "coordinates": {
+        "x1": 52,
+        "y1": 791,
+        "x2": 174,
+        "y2": 828
+       },
+       "bbox_norm": [
+        0.052,
+        0.565,
+        0.174,
+        0.5914285714285714
+       ]
+      },
+      {
+       "block_id": "p1-b13",
+       "text": "प्यासा घड़ा कंकड़ चोंच",
+       "layout_tag": "paragraph",
+       "reading_order": 13,
+       "coordinates": {
+        "x1": 52,
+        "y1": 846,
+        "x2": 362,
+        "y2": 883
+       },
+       "bbox_norm": [
+        0.052,
+        0.6042857142857143,
+        0.362,
+        0.6307142857142857
+       ]
+      },
+      {
+       "block_id": "p1-b14",
+       "text": "22",
+       "layout_tag": "page-number",
+       "reading_order": 14,
+       "coordinates": {
+        "x1": 486,
+        "y1": 909,
+        "x2": 513,
+        "y2": 931
+       },
+       "bbox_norm": [
+        0.486,
+        0.6492857142857142,
+        0.513,
+        0.665
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

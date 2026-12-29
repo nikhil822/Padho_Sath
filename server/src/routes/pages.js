@@ -17,11 +17,12 @@ const MAX_REPORT_WORDS = 8; // in each list
 
 const sha256 = (data) => createHash("sha256").update(data).digest("hex");
 
+// Change this when the rules in pageText.js change, so old photos are read again with the new rules.
+const RULES = "2";
+
 // One fingerprint for a lesson. The same photos in the same order and language give the same one.
 function fingerprint(files, bookLang) {
-  const parts = files.map((file) => sha256(file.buffer));
-  if (bookLang !== "hi-IN") parts.push(bookLang); // so pages saved before we had English still match
-  return parts.length === 1 ? parts[0] : sha256(parts.join());
+  return sha256([RULES, bookLang, ...files.map((file) => sha256(file.buffer))].join());
 }
 
 export function pagesRouter({ store, takeCall, startPageJob, getPageJob, speak }) {

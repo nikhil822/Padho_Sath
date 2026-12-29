@@ -104,7 +104,7 @@ export async function readPhotos(childId, bookLang, photos) {
       })
     )
   );
-  return { text: texts.join("\n"), photoHash };
+  return { text: texts.join("\n").trim(), photoHash };
 }
 
 // skip: days the demo button has moved ahead. 0 for real use.

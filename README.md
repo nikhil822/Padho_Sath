@@ -147,6 +147,7 @@ Not measured yet. We will publish results from real readings here, including fal
 - Hindi and English only for now.
 - The scanned text is read aloud so a parent who can't read can check it with the child, but fixing a mistake still needs someone who can type.
 - Speech recognition can be mistaken, so the app asks for another try and never says "wrong".
+- Headings, repeated sentences, blanks to fill in and sentences cut off by the photo are left out. So a verse that repeats in a poem is read once, and if a photo starts in the middle of a sentence, its second half can still appear.
 - A child who skips more than half a sentence is asked to read again, and isn't shown the missed words.
 - A word meaning can sometimes be poor. In a check of 28 words, about 2 were.
 - A review shows a word inside its sentence, so the rest of the sentence can give a hint.
