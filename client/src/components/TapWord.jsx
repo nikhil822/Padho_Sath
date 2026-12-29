@@ -1,4 +1,6 @@
-const ICONS = { loading: "⏳", playing: "🔊", failed: "🔇" };
+import Icon from "./Icon.jsx";
+
+const ICONS = { loading: "wait", playing: "sound", failed: "mute" };
 
 // One word of the sentence that can be tapped to hear it.
 export default function TapWord({ children, index, sound, lang, disabled, t }) {
@@ -14,7 +16,7 @@ export default function TapWord({ children, index, sound, lang, disabled, t }) {
       aria-label={`${t.listen}: ${text}`}
     >
       {children}
-      {status && <span className="tap-icon" aria-hidden="true">{ICONS[status]}</span>}
+      {status && <span className="tap-icon"><Icon name={ICONS[status]} /></span>}
     </button>
   );
 }

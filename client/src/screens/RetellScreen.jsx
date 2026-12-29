@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { sendRetelling } from "../api.js";
+import { bringIntoView } from "../motion.js";
 import { clip } from "../strings.js";
 import { useRecorder } from "../useRecorder.js";
 import ErrorNotice from "../components/ErrorNotice.jsx";
@@ -29,7 +30,7 @@ export default function RetellScreen({ t, ready, pageId, onHome }) {
 
   // The play button can be below the screen on a small phone.
   useEffect(() => {
-    card.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+    bringIntoView(card.current);
   }, [result]);
 
   const recording = recorder.status === "recording";

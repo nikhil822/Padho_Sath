@@ -4,6 +4,7 @@ import { useRecorder } from "../useRecorder.js";
 import { useWordSound } from "../useWordSound.js";
 import CoachCard from "../components/CoachCard.jsx";
 import ErrorNotice from "../components/ErrorNotice.jsx";
+import Icon from "../components/Icon.jsx";
 import Notice from "../components/Notice.jsx";
 import ReviewSteps from "../components/ReviewSteps.jsx";
 import TapWord from "../components/TapWord.jsx";
@@ -15,9 +16,9 @@ const LOADING = "loading";
 function ResultNotices({ result, coaching, bookLang, t }) {
   if (result.uncertain) {
     const voice = result.reason === "no_speech" ? "noSpeech" : "unclear";
-    return <Notice icon="👂" text={t[voice]} voice={voice} t={t} />;
+    return <Notice icon="ear" text={t[voice]} voice={voice} t={t} />;
   }
-  if (coaching === LOADING) return <Notice icon="⏳" text={t.preparing} />;
+  if (coaching === LOADING) return <Notice icon="wait" text={t.preparing} />;
   if (coaching?.kind === "praise" || coaching?.kind === "coach") {
     return <CoachCard coaching={coaching} attemptId={result.attemptId} bookLang={bookLang} t={t} />;
   }
@@ -27,11 +28,11 @@ function ResultNotices({ result, coaching, bookLang, t }) {
     .filter((w) => w.outcome === "mismatch" || w.outcome === "missed")
     .map((w) => w.word.replace(/[।॥?!.,“”"]/g, ""))
     .join(", ");
-  if (!words) return <Notice icon="🌟" text={t.wellRead} />;
+  if (!words) return <Notice icon="star" text={t.wellRead} />;
   const missed = result.words.some((w) => w.outcome === "missed");
   return (
     <Notice
-      icon="💪"
+      icon="again"
       text={<>{t.tryAgain} <span lang={bookLang} translate="no">{words}</span></>}
       voice={missed ? "practiseTogether" : "retry"}
       t={t}
@@ -97,7 +98,7 @@ export default function ReadScreen({ t, child, ready, load, skip, finishLabel, o
     if (latest.current === attemptId) setCoaching(reply);
   }
 
-  if (!sentence) return error ? <ErrorNotice code={error} t={t} /> : <Notice icon="📖" text={t.opening} />;
+  if (!sentence) return error ? <ErrorNotice code={error} t={t} /> : <Notice icon="book" text={t.opening} />;
 
   const recording = recorder.status === "recording";
   const busy = sending || recorder.status !== "idle";
@@ -124,6 +125,9 @@ export default function ReadScreen({ t, child, ready, load, skip, finishLabel, o
     setIndex(index + step);
   }
 
+  // After a good reading, going on is the main button. Otherwise it is reading again.
+  const readWell = Boolean(result) && result.words.every((w) => w.outcome === "correct");
+
   let buttonText = t.start;
   if (recording) buttonText = t.stop;
   else if (sending) buttonText = t.sending;
@@ -132,14 +136,17 @@ export default function ReadScreen({ t, child, ready, load, skip, finishLabel, o
   return (
     <div className="stack">
       <nav className="steps" aria-label={t.sentence}>
-        <button onClick={() => move(-1)} disabled={busy || index === 0} aria-label={t.previous}>◀</button>
-        <span>{index + 1} / {sentences.length}</span>
+        <button onClick={() => move(-1)} disabled={busy || index === 0} aria-label={t.previous}><Icon name="left" /></button>
+        <div className="steps-count">
+          <span>{index + 1} / {sentences.length}</span>
+          <div className="bar" aria-hidden="true"><span style={{ width: `${(100 * (index + 1)) / sentences.length}%` }} /></div>
+        </div>
         <button onClick={() => (last ? onFinish() : move(1))} disabled={busy} aria-label={last ? finishLabel : t.next}>
-          {last ? "🏁" : "▶"}
+          <Icon name={last ? "flag" : "right"} />
         </button>
       </nav>
 
-      <section className="card" aria-live="polite">
+      <section className="card story-page" key={index} aria-live="polite">
         {result && !result.uncertain ? (
           <WordResults words={result.words} labels={t.labels} lang={sentence.bookLang} tap={tap} />
         ) : (
@@ -149,7 +156,7 @@ export default function ReadScreen({ t, child, ready, load, skip, finishLabel, o
             ))}
           </p>
         )}
-        <p className="hint tap-hint">👆🔊 {t.tapWord}</p>
+        <p className="hint tap-hint"><Icon name="sound" /> {t.tapWord}</p>
       </section>
 
       {result && <ResultNotices result={result} coaching={coaching} bookLang={sentence.bookLang} t={t} />}
@@ -158,16 +165,16 @@ export default function ReadScreen({ t, child, ready, load, skip, finishLabel, o
 
       <div className="actions">
         {result && !result.uncertain && (
-          <button className="secondary" onClick={() => (last ? onFinish() : move(1))} disabled={busy}>
-            {last ? `🏁 ${finishLabel}` : `▶ ${t.next}`}
+          <button className={readWell ? "primary" : "secondary"} onClick={() => (last ? onFinish() : move(1))} disabled={busy}>
+            {last ? finishLabel : t.next} <Icon name={last ? "flag" : "right"} />
           </button>
         )}
         <button
-          className={`primary ${recording ? "recording" : ""}`}
+          className={`record ${readWell ? "secondary" : "primary"} ${recording ? "recording" : ""}`}
           onClick={toggle}
           disabled={!ready || sending || recorder.status === "starting"}
         >
-          <span aria-hidden="true">{recording ? "⏹" : sending ? "⏳" : "🎤"}</span>
+          <Icon name={recording ? "stop" : sending ? "wait" : "mic"} />
           {buttonText}
         </button>
       </div>

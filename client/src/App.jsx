@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { getPage, getReviews, saveParentLang, waitForServer } from "./api.js";
 import { STRINGS } from "./strings.js";
 import { useHistory } from "./useHistory.js";
+import Icon from "./components/Icon.jsx";
 import LanguageSwitch from "./components/LanguageSwitch.jsx";
 import Notice from "./components/Notice.jsx";
 import CheckTextScreen from "./screens/CheckTextScreen.jsx";
@@ -147,18 +148,18 @@ export default function App() {
   }
 
   return (
-    <main>
+    <main className={`screen-${view.screen}`}>
       <header>
         {view.screen !== "pages" ? (
-          <button className="back" onClick={() => window.history.back()} aria-label={t.back}>←</button>
+          <button className="back" onClick={() => window.history.back()} aria-label={t.back}><Icon name="left" /></button>
         ) : (
-          <h1 translate="no">📖 PadhoSath</h1>
+          <h1 translate="no"><Icon name="book" /> PadhoSath</h1>
         )}
         {(child || offline) && <LanguageSwitch lang={lang} onChange={setLang} label={t.chooseLanguage} />}
       </header>
       {!offline && server === "waking" && <Notice icon="🌅" text={t.waking} voice="waking" t={t} />}
       {!offline && server === "down" && (
-        <Notice icon="📶" text={t.down} voice="down" t={t}>
+        <Notice icon="wifi" text={t.down} voice="down" t={t}>
           <button className="secondary" onClick={connect}>🔄 {t.reconnect}</button>
         </Notice>
       )}

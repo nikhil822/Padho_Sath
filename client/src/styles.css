@@ -6,11 +6,16 @@
   --green: #17693a;
   --blue: #1f57a4;
   --purple: #7a3b8f;
+  --teal: #0f5f5c;    /* everything you listen to. --brand is for the main action */
+  --honey: #fdebc8;
+  --line: #ecdcc2;
+  --shadow: 0 2px 0 #ecdcc2, 0 8px 24px rgb(120 80 30 / 10%);
   /* Android phones already include Noto Sans Devanagari. */
   font-family: "Noto Sans Devanagari", "Noto Sans", "Kohinoor Devanagari", "Nirmala UI", system-ui, sans-serif;
   color: var(--ink);
   background: var(--page);
 }
+html { background: radial-gradient(circle at 50% -10%, #ffe9c2, var(--page) 60%) no-repeat var(--page); min-height: 100%; }
 
 * { box-sizing: border-box; }
 body { margin: 0; }
@@ -28,7 +33,9 @@ main {
 }
 
 header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
-h1 { font-size: 22px; margin: 0; }
+h1 { display: flex; align-items: center; gap: 8px; font-size: 22px; margin: 0; color: var(--brand); }
+
+.icon { flex: none; width: 1.3em; height: 1.3em; vertical-align: -0.28em; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
 
 .languages { display: flex; gap: 4px; }
 .languages button { padding: 0 12px; font-size: 15px; color: var(--ink); background: transparent; }
@@ -36,9 +43,10 @@ h1 { font-size: 22px; margin: 0; }
 
 .card {
   background: #fff;
-  border: 1px solid #ecdcc2;
-  border-radius: 16px;
+  border: 1px solid var(--line);
+  border-radius: 24px;
   padding: 24px 16px;
+  box-shadow: var(--shadow);
 }
 
 .sentence, .word-text { font-size: 34px; line-height: 1.6; font-weight: 600; }
@@ -102,13 +110,14 @@ button:disabled { opacity: 0.55; cursor: default; }
   font-weight: 700;
   color: #fff;
   background: var(--brand);
-  border-radius: 16px;
+  border-radius: 24px;
+  box-shadow: 0 4px 0 #7d2c07;
   cursor: pointer;
 }
 .primary.disabled, .secondary.disabled { opacity: 0.55; cursor: default; }
-.primary.recording { background: var(--ink); animation: pulse 1.4s infinite; }
+.primary.recording { background: var(--ink); }
 .primary:focus-within, .secondary:focus-within { outline: 3px solid var(--ink); outline-offset: 3px; }
-.secondary { min-height: 56px; font-size: 18px; font-weight: 700; border-radius: 16px; cursor: pointer; color: var(--brand); background: #fff; border: 2px solid var(--brand); }
+.secondary { min-height: 56px; font-size: 18px; font-weight: 700; cursor: pointer; color: var(--brand); background: #fff; border: 2px solid var(--brand); border-radius: 24px; }
 .notice .secondary { margin-top: 12px; }
 
 .notice { align-items: center; }
@@ -118,10 +127,13 @@ button:disabled { opacity: 0.55; cursor: default; }
   width: 72px;
   height: 72px;
   border-radius: 50%;
-  font-size: 30px;
+  display: grid;
+  place-items: center;
+  font-size: 28px;
   line-height: 1;
   color: #fff;
-  background: var(--brand);
+  background: var(--teal);
+  box-shadow: 0 4px 0 #08403e;
 }
 .coach {
   display: flex;
@@ -129,17 +141,17 @@ button:disabled { opacity: 0.55; cursor: default; }
   align-items: center;
   gap: 12px;
   padding: 16px;
-  border: 2px solid var(--brand);
-  border-radius: 16px;
+  border: 2px solid var(--teal);
+  border-radius: 24px;
   background: #fff;
-  font-size: 18px;
+  box-shadow: var(--shadow);
+  font-size: 20px;
   line-height: 1.6;
 }
 .coach .play { width: 96px; height: 96px; font-size: 40px; }
 .word-buttons { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
 .play-word { min-height: 56px; padding: 0 20px; font-size: 24px; color: var(--ink); background: #fdebc8; }
 .plain-word { padding: 8px 16px; font-size: 22px; font-weight: 700; background: #e3f1e6; border-radius: 16px; }
-.report-count { font-size: 20px; font-weight: 700; }
 .report-list { padding: 16px; background: #fff; border: 1px solid #ecdcc2; border-radius: 16px; }
 .report-list h3 { margin: 0 0 12px; font-size: 18px; }
 .report-list .word-buttons { justify-content: flex-start; }
@@ -219,13 +231,7 @@ input:focus-visible, textarea:focus-visible { outline: 3px solid var(--brand); o
 .steps button { min-width: 56px; font-size: 20px; color: var(--brand); background: transparent; }
 .steps button:disabled { opacity: 0.25; }
 
-@keyframes pulse {
-  from { box-shadow: 0 0 0 0 rgb(43 33 24 / 45%); }
-  to { box-shadow: 0 0 0 18px rgb(43 33 24 / 0%); }
-}
-@media (prefers-reduced-motion: reduce) {
-  .primary.recording { animation: none; }
-}
+
 
 .language-choice { display: grid; gap: 8px; }
 .language-buttons { display: flex; gap: 8px; }
@@ -234,10 +240,6 @@ input:focus-visible, textarea:focus-visible { outline: 3px solid var(--brand); o
 
 .remembered { display: grid; gap: 8px; font-size: 20px; line-height: 1.6; }
 
-.welcome { align-items: center; justify-content: center; text-align: center; gap: 24px; }
-.welcome-art { font-size: 40px; }
-.tagline { font-size: 30px; font-weight: 700; line-height: 1.5; }
-.welcome .play { width: 96px; height: 96px; font-size: 40px; }
 .welcome-actions { display: grid; gap: 12px; width: 100%; }
 .demo-count { font-size: 18px; font-weight: 700; color: var(--soft); }
 .demo-message { margin-top: 16px; padding-top: 16px; border-top: 1px solid #ecdcc2; font-size: 18px; line-height: 1.6; }
@@ -261,3 +263,61 @@ input:focus-visible, textarea:focus-visible { outline: 3px solid var(--brand); o
 .tap-word:disabled { opacity: 1; }
 .tap-icon { position: absolute; top: -10px; right: -6px; font-size: 18px; line-height: 1; }
 .tap-hint { margin-top: 16px; }
+
+/* First screen */
+.welcome { gap: 20px; }
+.scene { display: block; width: 100%; height: auto; border-radius: 24px; box-shadow: var(--shadow); }
+.tagline-row { flex: 1; display: flex; align-items: center; gap: 16px; }
+.tagline { flex: 1; font-size: 28px; font-weight: 700; line-height: 1.5; }
+.quiet { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 56px; font-size: 18px; color: var(--teal); background: transparent; }
+
+/* Reading */
+.steps-count { flex: 1; max-width: 200px; display: grid; gap: 4px; text-align: center; }
+.bar { height: 10px; overflow: hidden; background: var(--line); border-radius: 5px; }
+.bar span { display: block; height: 100%; background: var(--green); border-radius: 5px; }
+.story-page { position: relative; padding: 28px 16px 20px 28px; }
+.story-page::before { content: ""; position: absolute; inset: 0 auto 0 0; width: 12px; background: linear-gradient(90deg, #e8cfa3, #fdebc8); border-radius: 24px 0 0 24px; }
+.legend li { display: flex; align-items: center; gap: 4px; }
+.legend .icon { color: var(--ink); }
+.word-icon .icon { stroke-width: 3; }
+.tap-hint { display: flex; align-items: center; gap: 8px; color: var(--teal); }
+.tap-icon { color: var(--teal); }
+.coach .icon-star { color: #a86400; }
+.coach .icon-heart { color: var(--brand); }
+.play .icon, .play-word .icon { color: inherit; }
+.play-word { display: inline-flex; align-items: center; gap: 8px; }
+.play-word .icon { color: var(--teal); }
+.notice { border-radius: 24px; }
+.notice-icon { color: var(--brand); }
+
+/* Report */
+.report-top { display: grid; justify-items: center; gap: 4px; padding: 20px 16px; text-align: center; background: var(--honey); border-radius: 24px; font-size: 18px; }
+.report-top .bar { width: 100%; margin-top: 8px; background: #fff; }
+.report-count { display: flex; align-items: center; gap: 8px; font-size: 40px; font-weight: 700; line-height: 1.3; }
+.report-count .icon { color: var(--brand); }
+.report-top.whole .icon { color: #a86400; }
+.report-list { border-radius: 24px; box-shadow: var(--shadow); }
+
+/* Gentle movement, only if the phone isn't set to reduce motion. */
+@media (prefers-reduced-motion: no-preference) {
+  .stack > *, .story-page { animation: arrive 0.3s ease-out backwards; }
+  .stack > .actions, .stack > .sticky { animation: none; }
+  .sun { animation: float 5s ease-in-out infinite alternate; }
+  .leaves { transform-origin: 66px 168px; animation: sway 6s ease-in-out infinite alternate; }
+  .bar span { transition: width 0.4s ease-out; }
+  .report-top.whole .icon, .coach.praise .icon-star { animation: pop 0.6s ease-out; }
+  .primary.recording { animation: pulse 1.4s infinite; }
+  .play.playing { animation: glow 1.6s infinite; }
+  button:active { translate: 0 2px; }
+}
+@keyframes arrive { from { opacity: 0; transform: translateY(8px); } }
+@keyframes float { to { transform: translateY(-5px); } }
+@keyframes sway { from { transform: rotate(-0.8deg); } to { transform: rotate(0.8deg); } }
+@keyframes pop { 50% { transform: scale(1.35) rotate(12deg); } }
+@keyframes pulse { from { box-shadow: 0 0 0 0 rgb(43 33 24 / 45%); } to { box-shadow: 0 0 0 18px rgb(43 33 24 / 0%); } }
+@keyframes glow { from { box-shadow: 0 0 0 0 rgb(15 95 92 / 45%); } to { box-shadow: 0 0 0 14px rgb(15 95 92 / 0%); } }
+
+/* On a short phone the start buttons stay in reach. */
+.welcome-actions { position: sticky; bottom: 0; padding-bottom: 12px; background: var(--page); }
+.stack > .welcome-actions { animation: none; }
+@media (max-height: 600px) { .scene { width: auto; max-width: 100%; height: 150px; margin: 0 auto; } .welcome { gap: 12px; } }

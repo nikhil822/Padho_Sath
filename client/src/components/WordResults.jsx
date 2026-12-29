@@ -1,7 +1,8 @@
+import Icon from "./Icon.jsx";
 import TapWord from "./TapWord.jsx";
 
 // Every label has its own icon and underline, so colour is never the only signal.
-const ICONS = { correct: "✓", mismatch: "↻", missed: "○", uncertain: "–" };
+const ICONS = { correct: "check", mismatch: "again", missed: "ring", uncertain: "minus" };
 
 // tap: what TapWord needs, if the words can be tapped to hear them.
 export default function WordResults({ words, labels, lang, tap }) {
@@ -19,17 +20,17 @@ export default function WordResults({ words, labels, lang, tap }) {
               <span className="word-text">{w.word}</span>
             )}
             <span className="word-icon">
-              <span role="img" aria-label={labels[w.outcome]}>{ICONS[w.outcome]}</span>
-              {w.longPause && <span role="img" aria-label={labels.longPause}> ⏱</span>}
+              <Icon name={ICONS[w.outcome]} label={labels[w.outcome]} />
+              {w.longPause && <Icon name="clock" label={labels.longPause} />}
             </span>
           </li>
         ))}
       </ul>
       <ul className="legend">
         {shown.map((outcome) => (
-          <li key={outcome}><b aria-hidden="true">{ICONS[outcome]}</b> {labels[outcome]}</li>
+          <li key={outcome} className={outcome}><Icon name={ICONS[outcome]} /> {labels[outcome]}</li>
         ))}
-        {anyPause && <li><b aria-hidden="true">⏱</b> {labels.longPause}</li>}
+        {anyPause && <li><Icon name="clock" /> {labels.longPause}</li>}
       </ul>
     </>
   );

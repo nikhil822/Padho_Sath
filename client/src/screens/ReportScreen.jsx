@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { getReport } from "../api.js";
 import { clip } from "../strings.js";
 import ErrorNotice from "../components/ErrorNotice.jsx";
+import Icon from "../components/Icon.jsx";
 import Notice from "../components/Notice.jsx";
 import PlayButton from "../components/PlayButton.jsx";
 import WordButtons from "../components/WordButtons.jsx";
@@ -10,9 +11,9 @@ import WordButtons from "../components/WordButtons.jsx";
 const SHOW_RETELLING = false;
 
 const LISTS = [
-  { key: "skipped", icon: "○" },
-  { key: "different", icon: "↻" },
-  { key: "improved", icon: "⭐" },
+  { key: "skipped", icon: "ring" },
+  { key: "different", icon: "again" },
+  { key: "improved", icon: "star" },
 ];
 
 export default function ReportScreen({ t, ready, pageId, onRetell, onReadAgain, onHome }) {
@@ -32,12 +33,16 @@ export default function ReportScreen({ t, ready, pageId, onRetell, onReadAgain, 
   }, [ready, pageId]);
 
   if (error) return <ErrorNotice code={error} t={t} />;
-  if (!report) return <Notice icon="⏳" text={t.preparing} />;
+  if (!report) return <Notice icon="wait" text={t.preparing} />;
 
   return (
     <div className="stack">
-      <h2>📋 {t.report}</h2>
-      <p className="report-count">{report.read === report.total ? "⭐" : "📖"} {report.read}/{report.total} {t.sentencesRead}</p>
+      <section className={`report-top ${report.read === report.total ? "whole" : ""}`}>
+        <h2>{t.report}</h2>
+        <p className="report-count"><Icon name={report.read === report.total ? "star" : "book"} /> {report.read}/{report.total}</p>
+        <p>{t.sentencesRead}</p>
+        <div className="bar" aria-hidden="true"><span style={{ width: `${(100 * report.read) / report.total}%` }} /></div>
+      </section>
 
       {report.text ? (
         <section className="coach">
@@ -45,21 +50,21 @@ export default function ReportScreen({ t, ready, pageId, onRetell, onReadAgain, 
           <p lang={t.lang} translate="no">{report.text}</p>
         </section>
       ) : (
-        <Notice icon="📖" text={t.nothingRead} />
+        <Notice icon="book" text={t.nothingRead} />
       )}
 
       {SHOW_RETELLING && report.read > 0 && <button className="primary" onClick={onRetell}>🗣️ {t.retell}</button>}
 
       {LISTS.filter(({ key }) => report[key].length > 0).map(({ key, icon }) => (
         <section key={key} className={`report-list ${key}`}>
-          <h3>{icon} {t.reportLists[key]}</h3>
+          <h3><Icon name={icon} /> {t.reportLists[key]}</h3>
           <WordButtons words={report[key]} lang={report.bookLang} t={t} />
         </section>
       ))}
 
       <div className="actions">
-        <button className="secondary" onClick={onReadAgain}>📖 {t.readPageAgain}</button>
-        <button className="primary" onClick={onHome}>🏠 {t.myPages}</button>
+        <button className="secondary" onClick={onReadAgain}><Icon name="again" /> {t.readPageAgain}</button>
+        <button className="primary" onClick={onHome}><Icon name="home" /> {t.myPages}</button>
       </div>
     </div>
   );

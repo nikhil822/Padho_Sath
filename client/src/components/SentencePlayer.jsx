@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { getSpeech } from "../api.js";
+import { bringIntoView } from "../motion.js";
 import { playSounds } from "../player.js";
+import Icon from "./Icon.jsx";
 
 // Reads sentences aloud: all of them in order, or one when it is tapped.
 // intro: a recorded message, spoken before the first time.
@@ -54,7 +56,7 @@ export default function SentencePlayer({ sentences, lang, childId, intro, t }) {
           setActive(index);
           if (mode === "all") {
             load(index + 1); // so there's no gap
-            items.current[index]?.scrollIntoView({ behavior: "smooth", block: "center" });
+            bringIntoView(items.current[index]);
           }
         },
         onDone: (result) => {
@@ -75,7 +77,7 @@ export default function SentencePlayer({ sentences, lang, childId, intro, t }) {
           onClick={() => (playing === "all" ? stop.current() : play("all", sentences.map((_, i) => i)))}
           aria-label={t.listenAll}
         >
-          <span aria-hidden="true">{playing === "all" ? "⏸" : "▶"}</span>
+          <Icon name={playing === "all" ? "pause" : "play"} />
         </button>
         <p>{t.checkTextHint}</p>
       </section>
@@ -88,7 +90,7 @@ export default function SentencePlayer({ sentences, lang, childId, intro, t }) {
               aria-current={active === i}
               onClick={() => (playing === "one" && active === i ? stop.current() : play("one", [i]))}
             >
-              <span aria-hidden="true">{failed === i ? "🔇" : active === i ? "⏸" : "🔊"}</span>
+              <Icon name={failed === i ? "mute" : active === i ? "pause" : "sound"} />
               {sentence}
             </button>
           </li>

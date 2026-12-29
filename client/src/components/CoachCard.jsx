@@ -1,6 +1,8 @@
 import { useEffect, useRef } from "react";
 import { markPlayed } from "../api.js";
+import { bringIntoView } from "../motion.js";
 import { clip } from "../strings.js";
+import Icon from "./Icon.jsx";
 import PlayButton from "./PlayButton.jsx";
 import WordButtons from "./WordButtons.jsx";
 
@@ -11,11 +13,11 @@ export default function CoachCard({ coaching, attemptId, bookLang, t }) {
 
   // On a small phone the play button can be below the screen, so bring it into view.
   useEffect(() => {
-    card.current.scrollIntoView({ behavior: "smooth", block: "center" });
+    bringIntoView(card.current);
   }, []);
 
   return (
-    <section className="coach" role="status" ref={card}>
+    <section className={`coach ${kind}`} role="status" ref={card}>
       <PlayButton
         // If speech failed, a recorded clip still says to practise together.
         sounds={audio ?? [clip(t, "practiseTogether")]}
@@ -23,7 +25,7 @@ export default function CoachCard({ coaching, attemptId, bookLang, t }) {
         onPlayed={() => markPlayed(attemptId)}
       />
       <WordButtons words={words} lang={bookLang} t={t} />
-      <p lang={t.lang} translate="no">{kind === "praise" ? "🌟" : "💛"} {text}</p>
+      <p lang={t.lang} translate="no"><Icon name={kind === "praise" ? "star" : "heart"} /> {text}</p>
     </section>
   );
 }

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { playSounds } from "../player.js";
+import Icon from "./Icon.jsx";
 
 // sounds: played in order. Each is a file path or a base64 MP3.
 // onPlayed runs when the sound really starts.
@@ -19,15 +20,15 @@ export default function PlayButton({ sounds, label, small = false, onPlayed, chi
     });
   }
 
-  const icon = { idle: small ? "🔊" : "▶", playing: "⏸", failed: "🔇" }[status];
+  const icon = { idle: small ? "sound" : "play", playing: "pause", failed: "mute" }[status];
   return (
     <button
       type="button"
-      className={small ? "play-word" : "play"}
+      className={`${small ? "play-word" : "play"} ${status}`}
       onClick={() => (status === "playing" ? stop.current() : play())}
       aria-label={label}
     >
-      <span aria-hidden="true">{icon}</span>
+      <Icon name={icon} />
       {children}
     </button>
   );
