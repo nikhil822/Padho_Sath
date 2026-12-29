@@ -40,7 +40,7 @@ export default function DemoScreen({ t, onStart }) {
   const last = step === steps.length - 1;
 
   return (
-    <div className="stack">
+    <div className="stack two-part demo-steps">
       <div className="title-row">
         <h2>👀 {demo.title}</h2>
         <span className="demo-count">{step + 1} / {steps.length}</span>
@@ -49,7 +49,7 @@ export default function DemoScreen({ t, onStart }) {
         <PlayButton key={step} sounds={clips.map((name) => clip(t, name))} label={t.listen} />
         <p aria-live="polite">{text}</p>
       </section>
-      <section className="card" translate="no">{picture}</section>
+      <section className="card part" translate="no">{picture}</section>
       <div className="actions">
         {last ? (
           <button className="primary" onClick={onStart}>🚀 {t.begin}</button>

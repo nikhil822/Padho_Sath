@@ -134,7 +134,7 @@ export default function ReadScreen({ t, child, ready, load, skip, finishLabel, o
   else if (result || error) buttonText = t.again;
 
   return (
-    <div className="stack">
+    <div className="stack two-part reading">
       <nav className="steps" aria-label={t.sentence}>
         <button onClick={() => move(-1)} disabled={busy || index === 0} aria-label={t.previous}><Icon name="left" /></button>
         <div className="steps-count">
@@ -159,9 +159,11 @@ export default function ReadScreen({ t, child, ready, load, skip, finishLabel, o
         <p className="hint tap-hint"><Icon name="sound" /> {t.tapWord}</p>
       </section>
 
-      {result && <ResultNotices result={result} coaching={coaching} bookLang={sentence.bookLang} t={t} />}
-      {result?.reviews?.length > 0 && <ReviewSteps reviews={result.reviews} lang={sentence.bookLang} t={t} />}
-      {error && <ErrorNotice code={error} t={t} />}
+      <div className="part feedback">
+        {result && <ResultNotices result={result} coaching={coaching} bookLang={sentence.bookLang} t={t} />}
+        {result?.reviews?.length > 0 && <ReviewSteps reviews={result.reviews} lang={sentence.bookLang} t={t} />}
+        {error && <ErrorNotice code={error} t={t} />}
+      </div>
 
       <div className="actions">
         {result && !result.uncertain && (

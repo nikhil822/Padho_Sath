@@ -29,7 +29,7 @@ export default function SetupScreen({ t, ready, onLanguage, onDone }) {
   }
 
   return (
-    <form className="stack" onSubmit={submit}>
+    <form className="stack two-part setup" onSubmit={submit}>
       <LanguageChoice label={`🗣️ ${t.parentLanguage}`} value={t.lang} onChange={onLanguage} />
       <label className="field">
         <span>🧒 {t.childName}</span>
@@ -47,7 +47,7 @@ export default function SetupScreen({ t, ready, onLanguage, onDone }) {
         <small>{t.childNameHint}</small>
       </label>
       {error === "name_missing" && <ErrorNotice code={error} t={t} />}
-      <section className="coach">
+      <section className="coach part">
         <PlayButton sounds={[clip(t, "consent")]} label={t.listen} />
         <p>🔒 {t.consentIntro}</p>
         <ul className="consent">

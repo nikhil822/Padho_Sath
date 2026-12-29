@@ -101,62 +101,66 @@ export default function PagesScreen({ t, child, ready, skip, onSkip, onReview, o
   const disabled = !ready || busy !== null;
 
   return (
-    <div className="stack">
+    <div className="stack two-part home">
       <h2>{t.hello} <span translate="no">{child.name}</span> 👋</h2>
 
-      <LanguageChoice label={`📖 ${t.bookLanguage}`} value={bookLang} onChange={chooseBookLang} disabled={disabled}>
-        <PlayButton sounds={[clip(t, "bookLanguage")]} label={t.listen} />
-      </LanguageChoice>
+      <div className="add-page">
+        <LanguageChoice label={`📖 ${t.bookLanguage}`} value={bookLang} onChange={chooseBookLang} disabled={disabled}>
+          <PlayButton sounds={[clip(t, "bookLanguage")]} label={t.listen} />
+        </LanguageChoice>
 
-      {photos.length > 0 && (
-        <PhotoTray photos={photos} problem={problem} disabled={disabled} onChange={changePhotos} t={t} />
-      )}
-      {photos.length < MAX_PHOTOS && (
-        <label className={`${photos.length ? "secondary" : "primary"} ${disabled ? "disabled" : ""}`}>
-          📷 {photos.length ? t.addAnotherPhoto : t.addPhoto}
-          <input type="file" accept="image/*" multiple className="hidden-input" onChange={choosePhotos} disabled={disabled} />
-        </label>
-      )}
-      {photos.length > 0 && (
-        <button className="primary" onClick={readLesson} disabled={disabled}>✅ {t.readPhotos}</button>
-      )}
-      {photos.length === 0 && (
-        <button
-          className="secondary"
-          disabled={disabled}
-          onClick={() => run("sample", async () => onOpenPage((await addSamplePage(child.id, bookLang)).id))}
-        >
-          📄 {t.useSample}
-        </button>
-      )}
+        {photos.length > 0 && (
+          <PhotoTray photos={photos} problem={problem} disabled={disabled} onChange={changePhotos} t={t} />
+        )}
+        {photos.length < MAX_PHOTOS && (
+          <label className={`${photos.length ? "secondary" : "primary"} ${disabled ? "disabled" : ""}`}>
+            📷 {photos.length ? t.addAnotherPhoto : t.addPhoto}
+            <input type="file" accept="image/*" multiple className="hidden-input" onChange={choosePhotos} disabled={disabled} />
+          </label>
+        )}
+        {photos.length > 0 && (
+          <button className="primary" onClick={readLesson} disabled={disabled}>✅ {t.readPhotos}</button>
+        )}
+        {photos.length === 0 && (
+          <button
+            className="secondary"
+            disabled={disabled}
+            onClick={() => run("sample", async () => onOpenPage((await addSamplePage(child.id, bookLang)).id))}
+          >
+            📄 {t.useSample}
+          </button>
+        )}
 
-      {busy === "reading" && <Notice icon="⏳" text={t.readingPhoto} voice="readingPhoto" t={t} />}
-      {error && <ErrorNotice code={error} t={t} />}
+        {busy === "reading" && <Notice icon="⏳" text={t.readingPhoto} voice="readingPhoto" t={t} />}
+        {error && <ErrorNotice code={error} t={t} />}
+      </div>
 
-      {reviews && photos.length === 0 && (
-        <ReviewPanel reviews={reviews} skip={skip} disabled={disabled} onStart={onReview} onSkip={onSkip} t={t} />
-      )}
+      <div className="part">
+        {reviews && photos.length === 0 && (
+          <ReviewPanel reviews={reviews} skip={skip} disabled={disabled} onStart={onReview} onSkip={onSkip} t={t} />
+        )}
 
-      {pages?.length > 0 && (
-        <>
-          <h2>📚 {t.myPages}</h2>
-          <ul className="pages">
-            {pages.map((page) => (
-              <li key={page.id}>
-                <button onClick={() => onOpenPage(page.id)} disabled={busy !== null}>
-                  <span className="page-title" lang={page.bookLang} translate="no">{page.title}</span>
-                  <span className="page-count">{page.read === page.total ? "⭐" : "📖"} {page.read}/{page.total}</span>
-                </button>
-                {page.read > 0 && (
-                  <button className="open-report" onClick={() => onOpenReport(page.id)} disabled={busy !== null} aria-label={t.report}>
-                    📋
+        {pages?.length > 0 && (
+          <>
+            <h2>📚 {t.myPages}</h2>
+            <ul className="pages">
+              {pages.map((page) => (
+                <li key={page.id}>
+                  <button onClick={() => onOpenPage(page.id)} disabled={busy !== null}>
+                    <span className="page-title" lang={page.bookLang} translate="no">{page.title}</span>
+                    <span className="page-count">{page.read === page.total ? "⭐" : "📖"} {page.read}/{page.total}</span>
                   </button>
-                )}
-              </li>
-            ))}
-          </ul>
-        </>
-      )}
+                  {page.read > 0 && (
+                    <button className="open-report" onClick={() => onOpenReport(page.id)} disabled={busy !== null} aria-label={t.report}>
+                      📋
+                    </button>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+      </div>
     </div>
   );
 }

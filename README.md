@@ -14,6 +14,7 @@ Many children practise reading at home with a parent who can't read the book the
 
 | Feature | Status |
 |---|---|
+| One responsive web app for phones, tablets and laptops | Built, being tested |
 | See a saved example before signing up, with no name or microphone | Built, being tested on phones |
 | Tap any word to hear it slowly, then normally, with no microphone needed | Works on phones |
 | Storybook look for the first, reading and report screens, with our own artwork and icons, and no movement if the phone is set to reduce motion | Built, being tested on phones |

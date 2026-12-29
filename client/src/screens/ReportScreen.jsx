@@ -36,7 +36,7 @@ export default function ReportScreen({ t, ready, pageId, onRetell, onReadAgain, 
   if (!report) return <Notice icon="wait" text={t.preparing} />;
 
   return (
-    <div className="stack">
+    <div className="stack two-part report">
       <section className={`report-top ${report.read === report.total ? "whole" : ""}`}>
         <h2>{t.report}</h2>
         <p className="report-count"><Icon name={report.read === report.total ? "star" : "book"} /> {report.read}/{report.total}</p>
@@ -55,12 +55,14 @@ export default function ReportScreen({ t, ready, pageId, onRetell, onReadAgain, 
 
       {SHOW_RETELLING && report.read > 0 && <button className="primary" onClick={onRetell}>🗣️ {t.retell}</button>}
 
-      {LISTS.filter(({ key }) => report[key].length > 0).map(({ key, icon }) => (
-        <section key={key} className={`report-list ${key}`}>
-          <h3><Icon name={icon} /> {t.reportLists[key]}</h3>
-          <WordButtons words={report[key]} lang={report.bookLang} t={t} />
-        </section>
-      ))}
+      <div className="part">
+        {LISTS.filter(({ key }) => report[key].length > 0).map(({ key, icon }) => (
+          <section key={key} className={`report-list ${key}`}>
+            <h3><Icon name={icon} /> {t.reportLists[key]}</h3>
+            <WordButtons words={report[key]} lang={report.bookLang} t={t} />
+          </section>
+        ))}
+      </div>
 
       <div className="actions">
         <button className="secondary" onClick={onReadAgain}><Icon name="again" /> {t.readPageAgain}</button>
