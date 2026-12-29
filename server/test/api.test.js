@@ -422,6 +422,7 @@ test("a retelling gives the parent one question, and nothing the child said come
     takeCall: async () => ++calls,
     transcribe: async ({ language }) => (asked.push(language), { transcript: "राम स्कूल गया गुप्तशब्द", words: [] }),
     compareRetelling: async (input) => (asked.push(input), { told: [{ number: 1, said: "राम स्कूल गया" }], about: 1, question: "राम कब जाता है?" }),
+    sameMeaning: async (pairs, retelling) => (asked.push(pairs, retelling), pairs.map(() => true)),
   });
   const retell = ({ family, ...options } = {}) =>
     call("/retell", { ...file("audio", { type: "audio/webm", ...options }, { pageId: ID }), ...(family && { family }) });
@@ -435,6 +436,18 @@ test("a retelling gives the parent one question, and nothing the child said come
   assert.equal(asked[0], undefined); // any language
   assert.ok(!JSON.stringify(asked).includes("Aarav")); // the LLM never gets the name
   assert.ok(!JSON.stringify([body, store.saved]).includes("गुप्तशब्द"));
+});
+
+test("a retelling that says something else gets no credit", async (t) => {
+  t.mock.method(console, "error", () => {});
+  const told = async () => ({ told: [{ number: 1, said: "सीता स्कूल गई" }], about: 1, question: "राम कहाँ जाता है?" });
+  const down = async () => { throw new SarvamError("test", 503, "model_overloaded"); };
+  for (const sameMeaning of [async () => [false], down]) {
+    const { call } = await start(t, { ...heard("सीता स्कूल गई"), compareRetelling: told, sameMeaning });
+    const body = await (await call("/retell", file("audio", { type: "audio/webm" }, { pageId: ID }))).json();
+    assert.deepEqual(body.remembered, []);
+    assert.doesNotMatch(body.text, /याद हैं/);
+  }
 });
 
 test("a retelling works without the LLM, and silence is not judged", async (t) => {

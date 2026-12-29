@@ -1,9 +1,9 @@
 import { Router } from "express";
-import { checkRetelling, retellMessage } from "../lib/retelling.js";
+import { checkQuestion, quotedPairs, rememberedSentences, retellMessage } from "../lib/retelling.js";
 import { complete, createSpeech, messagePieces, tryCall } from "../lib/speech.js";
 import { AUDIO_TYPE, fail, isId, perFamily, perIp, uploadOne } from "./shared.js";
 
-export function retellRouter({ store, takeCall, transcribe, compareRetelling, speak }) {
+export function retellRouter({ store, takeCall, transcribe, compareRetelling, sameMeaning, speak }) {
   const router = Router();
   const speech = createSpeech({ store, takeCall, speak });
 
@@ -23,7 +23,11 @@ export function retellRouter({ store, takeCall, transcribe, compareRetelling, sp
 
     const page = sentences.map((s) => s.text);
     const reply = await tryCall(takeCall, () => compareRetelling({ page, retelling: transcript, parentLang }));
-    const { remembered, question } = checkRetelling(reply, { sentences: page, retelling: transcript, parentLang });
+    const pairs = quotedPairs(reply, { sentences: page, retelling: transcript });
+    // Only what passes a second check is shown. If the check fails, nothing is.
+    const same = pairs.length ? await tryCall(takeCall, () => sameMeaning(pairs, transcript)) : [];
+    const remembered = rememberedSentences(pairs, same);
+    const question = checkQuestion(reply?.question, parentLang);
     const parts = retellMessage({ name, remembered, question, parentLang });
     res.json({
       heard: true,

@@ -66,7 +66,7 @@ Every reading counts, so reading the page again on the day a word is due is also
 ## How retelling works
 
 1. After reading, the child closes the book and says what the page was about, in Hindi or English.
-2. Sarvam 105B picks the sentences the child talked about, and must quote the child's words for each one. Our code drops any quote the child didn't say.
+2. Sarvam 105B matches what the child said to sentences on the page, and must quote the child's words. Our code drops any quote the child didn't say. A second, stricter 105B check then drops anything with a wrong fact, such as another person or action.
 3. The app shows what the child remembered, and gives the parent one question to ask. There is no score, and what the child said is never saved.
 
 ## Architecture
