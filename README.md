@@ -8,26 +8,23 @@ Built for the Sarvam Year-End Hackathon 2026, in the "Read More Books" track.
 
 ## The problem
 
-Many children practise reading at home with a parent who can't read the book themselves. Reading apps usually coach the child. PadhoSath is being built to coach the parent, using the book the child already has.
+Many children practise reading at home with a parent who can't read the book themselves. Reading apps usually coach the child. PadhoSath coaches the parent, using the book the child already has.
 
-## Status
+## Features
 
-| Feature | Status |
-|---|---|
-| One responsive web app for phones, tablets and laptops | Built, being tested |
-| See a saved example before signing up, with no name or microphone | Built, being tested on phones |
-| Tap any word to hear it slowly, then normally, with no microphone needed | Works on phones |
-| Storybook look for the first, reading and report screens, with our own artwork and icons, and no movement if the phone is set to reduce motion | Built, being tested on phones |
-| Read a sentence aloud and see how each word went | Working |
-| Hindi and English books, with the app and every message in the parent's language | Working in Hindi and English. Odia is built and being checked by a native speaker |
-| Add a page by taking a photo of a schoolbook | Working |
-| Hear the scanned sentences before saving them | Built, being tested on phones |
-| Add a lesson of up to 5 photos at once | Working |
-| Save pages and progress | Working |
-| Spoken coaching for the parent | Working |
-| Spoken report for the parent after each page | Working |
-| Hard words come back after 1, 3 and 7 days | Working |
-| Retelling the page in the child's own words | Built but hidden: it can still misjudge a retelling |
+- One responsive web app for phones, tablets and laptops
+- See a saved example before signing up, with no name or microphone
+- Tap any word to hear it slowly, then normally, with no microphone needed
+- Storybook look for the first, reading and report screens, with our own artwork and icons, and no movement if the phone is set to reduce motion
+- Read a sentence aloud and see how each word went
+- Hindi and English books, with the app and every message in the parent's language: Hindi, English or Odia
+- Add a page by taking a photo of a schoolbook
+- Hear the scanned sentences before saving them
+- Add a lesson of up to 5 photos at once
+- Save pages and progress
+- Spoken coaching for the parent
+- Spoken report for the parent after each page
+- Hard words come back after 1, 3 and 7 days
 
 ## How a reading works
 
@@ -67,12 +64,6 @@ An unclear reading is never coached. If 105B or Bulbul fails, the parent still g
 
 Every reading counts, so reading the page again on the day a word is due is also a review. The "Demo: skip to tomorrow" button shows the schedule without waiting, and demo results are left out of our numbers.
 
-## How retelling works
-
-1. After reading, the child closes the book and says what the page was about, in Hindi or English.
-2. Sarvam 105B matches what the child said to sentences on the page, and must quote the child's words. Our code drops any quote the child didn't say. A second, stricter 105B check then drops anything with a wrong fact, such as another person or action.
-3. The app shows what the child remembered, and gives the parent one question to ask. There is no score, and what the child said is never saved.
-
 ## Architecture
 
 ```
@@ -94,13 +85,12 @@ Phone browser (React)  ->  Express server  ->  Sarvam Document AI (page photo to
 
 ## Sarvam products used
 
-| Product | Used for | Status |
-|---|---|---|
-| Saaras v4 (speech to text) | Hearing what the child read, word by word | In use |
-| Document AI | Reading text from a page photo | In use |
-| Bulbul v4 Flash (text to speech) | Speaking to the parent | In use |
-| Sarvam 105B | A simple meaning for a hard word | In use |
-| Sarvam 105B | Comparing the retelling with the page, and one question to ask | In use |
+| Product | Used for |
+|---|---|
+| Saaras v4 (speech to text) | Hearing what the child read, word by word |
+| Document AI | Reading text from a page photo |
+| Bulbul v4 Flash (text to speech) | Speaking to the parent |
+| Sarvam 105B | A simple meaning for a hard word |
 
 ## Privacy
 
@@ -148,5 +138,4 @@ Run the tests with `npm test` in `server/`. They use no Sarvam credits. To inclu
 - A child who skips more than half a sentence is asked to read again, and isn't shown the missed words.
 - A word meaning can sometimes be poor. In a check of 28 words, about 2 were.
 - A review shows a word inside its sentence, so the rest of the sentence can give a hint.
-- In a retelling, the app can miss something the child said, especially in very different words.
 - The free server sleeps when unused, so the first visit can take about a minute.
