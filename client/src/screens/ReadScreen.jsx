@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import { getCoaching, prepareCoaching, sendReading } from "../api.js";
 import { useRecorder } from "../useRecorder.js";
+import { useWordSound } from "../useWordSound.js";
 import CoachCard from "../components/CoachCard.jsx";
 import ErrorNotice from "../components/ErrorNotice.jsx";
 import Notice from "../components/Notice.jsx";
 import ReviewSteps from "../components/ReviewSteps.jsx";
+import TapWord from "../components/TapWord.jsx";
 import WordResults from "../components/WordResults.jsx";
 
 const LOADING = "loading";
@@ -38,7 +40,7 @@ function ResultNotices({ result, coaching, bookLang, t }) {
 }
 
 // load: returns { sentences }, from a page or from the words due for review.
-export default function ReadScreen({ t, ready, load, skip, finishLabel, onFinish }) {
+export default function ReadScreen({ t, child, ready, load, skip, finishLabel, onFinish }) {
   const [sentences, setSentences] = useState(null);
   const [index, setIndex] = useState(0);
   const [sending, setSending] = useState(false);
@@ -65,6 +67,7 @@ export default function ReadScreen({ t, ready, load, skip, finishLabel, onFinish
   }, [ready]); // App gives each page its own key, so `load` never changes
 
   const sentence = sentences?.[index];
+  const sound = useWordSound(child.id);
 
   useEffect(() => {
     if (sentence) prepareCoaching(sentence.id);
@@ -99,9 +102,12 @@ export default function ReadScreen({ t, ready, load, skip, finishLabel, onFinish
   const recording = recorder.status === "recording";
   const busy = sending || recorder.status !== "idle";
   const last = index === sentences.length - 1;
+  // Not while recording, or the microphone would hear it.
+  const tap = { sound, disabled: !ready || busy, t };
 
   function clear() {
     latest.current = null;
+    sound.stop();
     setResult(null);
     setCoaching(null);
     setError(null);
@@ -135,10 +141,15 @@ export default function ReadScreen({ t, ready, load, skip, finishLabel, onFinish
 
       <section className="card" aria-live="polite">
         {result && !result.uncertain ? (
-          <WordResults words={result.words} labels={t.labels} lang={sentence.bookLang} />
+          <WordResults words={result.words} labels={t.labels} lang={sentence.bookLang} tap={tap} />
         ) : (
-          <p className="sentence" lang={sentence.bookLang} translate="no">{sentence.text}</p>
+          <p className="sentence tappable" lang={sentence.bookLang} translate="no">
+            {sentence.text.split(/\s+/).map((word, i) => (
+              <TapWord key={i} index={i} lang={sentence.bookLang} {...tap}>{word}</TapWord>
+            ))}
+          </p>
         )}
+        <p className="hint tap-hint">👆🔊 {t.tapWord}</p>
       </section>
 
       {result && <ResultNotices result={result} coaching={coaching} bookLang={sentence.bookLang} t={t} />}

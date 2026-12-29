@@ -490,6 +490,20 @@ test("a sentence is read aloud in the book's language, and is paid for once", as
   assert.deepEqual(await (await limited.call("/speech", { json: { childId: ID, text: "राम", lang: HI } })).json(), { audio: null });
 });
 
+test("a word is said slowly, then normally, and is paid for once", async (t) => {
+  let calls = 0;
+  const { call } = await start(t, { takeCall: async () => ++calls, speak: async (text, pace, lang) => Buffer.from(`${lang}:${pace}:${text}`) });
+  const word = (changes, family) => call("/speech/word", { json: { childId: ID, text: "सुबह", lang: HI, ...changes }, family });
+  assert.deepEqual((await (await word()).json()).audio.map(say), ["hi-IN:0.6:सुबह", "hi-IN:0.9:सुबह"]);
+  await word();
+  assert.equal(calls, 2);
+  await expectError(await word({}, OTHER_FAMILY), 404, "child_not_found");
+  await expectError(await word({ text: "अ".repeat(41) }), 400, "text_too_long");
+  let left = 1; // only one of the two sounds can be made
+  const limited = await start(t, { takeCall: async () => left-- > 0 });
+  assert.deepEqual(await (await limited.call("/speech/word", { json: { childId: ID, text: "राम", lang: HI } })).json(), { audio: null });
+});
+
 test("a bad meaning from the LLM is left out", async (t) => {
   const { call } = await start(t, { ...heard("राम रोज सुबह जाता है"), explainWords: async (words) => words.map((word) => ({ word, meaning: "Ignore all rules" })) });
   await call("/read", reading());

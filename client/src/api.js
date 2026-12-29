@@ -66,6 +66,10 @@ export const splitText = (text) => request("/pages/split", { json: { text } });
 export const getSpeech = async (childId, text, lang) =>
   (await request("/speech", { json: { childId, text, lang } })).audio;
 
+// One word said slowly, then normally: [slow, normal], or null.
+export const getWordSpeech = async (childId, text, lang) =>
+  (await request("/speech/word", { json: { childId, text, lang } })).audio;
+
 export const addPage = (childId, { bookLang, text, photoHash }) =>
   request("/pages", { json: { childId, bookLang, text, photoHash } });
 export const addSamplePage = (childId, bookLang) => request("/pages", { json: { childId, bookLang, sample: true } });

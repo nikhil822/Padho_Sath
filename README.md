@@ -15,6 +15,7 @@ Many children practise reading at home with a parent who can't read the book the
 | Feature | Status |
 |---|---|
 | See a saved example before signing up, with no name or microphone | Built, being tested on phones |
+| Tap any word to hear it slowly, then normally, with no microphone needed | Built, being tested on phones |
 | Read a sentence aloud and see how each word went | Working |
 | Hindi and English books, with the app and every message in the parent's language (Hindi or English) | Working |
 | Add a page by taking a photo of a schoolbook | Working |
@@ -24,7 +25,7 @@ Many children practise reading at home with a parent who can't read the book the
 | Spoken coaching for the parent | Working |
 | Spoken report for the parent after each page | Working |
 | Hard words come back after 1, 3 and 7 days | Working |
-| Retelling the page in the child's own words | In progress: it can still misjudge a retelling |
+| Retelling the page in the child's own words | Built but hidden: it can still misjudge a retelling |
 
 ## How a reading works
 

@@ -85,6 +85,7 @@ export default function App() {
       <ReadScreen
         key={pageId}
         t={t}
+        child={child}
         ready={ready}
         load={() => getPage(pageId)}
         skip={skip}
@@ -99,6 +100,7 @@ export default function App() {
       <ReadScreen
         key="review"
         t={t}
+        child={child}
         ready={ready}
         load={() => getReviews(child.id, skip)}
         skip={skip}

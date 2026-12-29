@@ -6,6 +6,9 @@ import Notice from "../components/Notice.jsx";
 import PlayButton from "../components/PlayButton.jsx";
 import WordButtons from "../components/WordButtons.jsx";
 
+// Retelling can still give credit for something the child didn't say. Hidden until that is fixed.
+const SHOW_RETELLING = false;
+
 const LISTS = [
   { key: "skipped", icon: "○" },
   { key: "different", icon: "↻" },
@@ -45,7 +48,7 @@ export default function ReportScreen({ t, ready, pageId, onRetell, onReadAgain, 
         <Notice icon="📖" text={t.nothingRead} />
       )}
 
-      {report.read > 0 && <button className="primary" onClick={onRetell}>🗣️ {t.retell}</button>}
+      {SHOW_RETELLING && report.read > 0 && <button className="primary" onClick={onRetell}>🗣️ {t.retell}</button>}
 
       {LISTS.filter(({ key }) => report[key].length > 0).map(({ key, icon }) => (
         <section key={key} className={`report-list ${key}`}>
@@ -56,7 +59,7 @@ export default function ReportScreen({ t, ready, pageId, onRetell, onReadAgain, 
 
       <div className="actions">
         <button className="secondary" onClick={onReadAgain}>📖 {t.readPageAgain}</button>
-        <button className="secondary" onClick={onHome}>🏠 {t.myPages}</button>
+        <button className="primary" onClick={onHome}>🏠 {t.myPages}</button>
       </div>
     </div>
   );

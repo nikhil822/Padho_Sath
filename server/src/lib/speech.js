@@ -3,6 +3,7 @@ import { VOICES } from "../sarvam/tts.js";
 
 export const MESSAGE_PACE = 0.9;
 export const WORD_PACE = 0.8;
+const SLOW_PACE = 0.6; // slower than this, Bulbul adds sounds of its own
 
 // Coaching should never break a reading. If Sarvam fails or the daily limit
 // is reached, this returns null and the app carries on without that part.
@@ -39,6 +40,9 @@ export function createSpeech({ store, takeCall, speak }) {
 
 export const messagePieces = (parts) => parts.map((part) => ({ ...part, pace: MESSAGE_PACE }));
 export const wordPieces = (words, lang) => words.map((text) => ({ text, lang, pace: WORD_PACE }));
+
+// One word slowly, then normally.
+export const slowThenNormal = (word, lang) => [SLOW_PACE, MESSAGE_PACE].map((pace) => ({ text: word, lang, pace }));
 
 // A message with a part missing wouldn't make sense, so it's all or nothing.
 export const complete = (audio) => (audio.every(Boolean) ? audio : null);
