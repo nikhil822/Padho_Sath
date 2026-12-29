@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { blocksToText, splitSentences } from "../src/lib/pageText.js";
 
 // A real Document AI reply, for a page written for this project.
@@ -125,4 +125,12 @@ test("who said it stays with the quote, but a new speaker is a new sentence", ()
   assert.deepEqual(splitSentences("राम ने कहा, “मैं घर जाऊँगा।” माँ बोली, “ठीक है।” “चलो!” राम बोला।"), nfc([
     "राम ने कहा, “मैं घर जाऊँगा।”", "माँ बोली, “ठीक है।”", "“चलो!” राम बोला।",
   ]));
+});
+
+// Sarvam's replies hold temporary links to the uploaded file. Take them out before saving one here.
+test("saved replies hold no links", () => {
+  const folder = new URL("./fixtures/", import.meta.url);
+  for (const name of readdirSync(folder)) {
+    assert.doesNotMatch(readFileSync(new URL(name, folder), "utf8"), /https?:\/\/|X-Amz/i, name);
+  }
 });
