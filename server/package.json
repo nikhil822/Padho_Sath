@@ -10,7 +10,6 @@
     "start": "node src/index.js",
     "clips": "node --env-file=.env scripts/makeClips.js",
     "stats": "node --env-file=.env src/stats.js",
-    "accuracy": "node --env-file=.env scripts/accuracy.js",
     "test": "node --test"
   },
   "dependencies": {

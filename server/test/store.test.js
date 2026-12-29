@@ -92,11 +92,6 @@ test("database queries", { skip: !url && "TEST_DATABASE_URL is not set" }, async
     { outcome: "mismatch", longPause: false },
   ]);
   assert.match(saved[0].day, /^\d{4}-\d\d-\d\d$/);
-
-  const readings = (await store.listReadings(1)).filter((r) => r.childId === child.id);
-  assert.deepEqual(Object.keys(readings[0]).sort(), ["bookLang", "childId", "id", "outcomes", "text", "time"]); // no name
-  assert.equal(readings.length, (await store.listAttempts()).length);
-  assert.match(readings[0].time, /^\d\d:\d\d$/);
 });
 
 test("review words in the database", { skip: !url && "TEST_DATABASE_URL is not set" }, async (t) => {

@@ -138,16 +138,11 @@ Run the tests with `npm test` in `server/`. They use no Sarvam credits. To inclu
 
 `npm run clips` records the app's fixed messages again. Run it after changing the voice in `server/src/sarvam/tts.js`. It costs about ₹3 for each language.
 
-## Accuracy
-
-Not measured yet. We will publish results from real readings here, including false alarms.
-
-How we measure it: a person listens to each child and notes every word that was misread, before looking at the app. `npm run accuracy -- add` copies the app's marks for those readings into `server/accuracy/results.txt`, the person adds what they heard, and `npm run accuracy` compares the two. The file has no audio, no names and nothing the app heard.
-
 ## Limitations
 
 - Books can be in Hindi or English. The parent can choose Hindi, English or Odia. Odia books are not supported yet.
 - The scanned text is read aloud so a parent who can't read can check it with the child, but fixing a mistake still needs someone who can type.
+- We have not measured accuracy with real children's voices yet. Our own checks used adult and computer voices.
 - Speech recognition can be mistaken, so the app asks for another try and never says "wrong".
 - Headings, repeated sentences, blanks to fill in and sentences cut off by the photo are left out. So a verse that repeats in a poem is read once, and if a photo starts in the middle of a sentence, its second half can still appear.
 - A child who skips more than half a sentence is asked to read again, and isn't shown the missed words.
