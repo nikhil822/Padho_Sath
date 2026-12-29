@@ -233,3 +233,12 @@ input:focus-visible, textarea:focus-visible { outline: 3px solid var(--brand); o
 .language-buttons button[aria-pressed="true"] { background: #fdebc8; border: 3px solid var(--brand); }
 
 .remembered { display: grid; gap: 8px; font-size: 20px; line-height: 1.6; }
+
+.welcome { align-items: center; justify-content: center; text-align: center; gap: 24px; }
+.welcome-art { font-size: 40px; }
+.tagline { font-size: 30px; font-weight: 700; line-height: 1.5; }
+.welcome .play { width: 96px; height: 96px; font-size: 40px; }
+.welcome-actions { display: grid; gap: 12px; width: 100%; }
+.demo-count { font-size: 18px; font-weight: 700; color: var(--soft); }
+.demo-message { margin-top: 16px; padding-top: 16px; border-top: 1px solid #ecdcc2; font-size: 18px; line-height: 1.6; }
+.demo-days { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; font-size: 24px; font-weight: 700; }

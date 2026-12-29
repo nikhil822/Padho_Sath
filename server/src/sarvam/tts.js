@@ -10,10 +10,16 @@ export const VOICES = {
   "en-IN": { language_code: "en-IN", speaker: "aparna_en_edtech" },
 };
 
+// Children's voices for the saved example on the first screen. Only used by scripts/makeClips.js.
+export const CHILD_VOICES = {
+  "hi-IN": { language_code: "hi-IN", speaker: "kunal_hi_kids" },
+  "en-IN": { language_code: "en-IN", speaker: "nupur_en_kids" },
+};
+
 // pace: 1 is the voice's normal speed. Returns an MP3.
-export async function speak(text, pace, lang) {
+export async function speak(text, pace, lang, voice = VOICES[lang]) {
   const reply = await sarvam("text-to-speech", "/text-to-speech", {
-    json: { model: "bulbul:v4-flash", ...VOICES[lang], text, pace, output_audio_codec: "mp3" },
+    json: { model: "bulbul:v4-flash", ...voice, text, pace, output_audio_codec: "mp3" },
     timeout: 20_000,
   });
   if (!reply?.audios?.[0]) throw new SarvamError("text-to-speech", 0, "unexpected_response");

@@ -5,11 +5,13 @@ import { useHistory } from "./useHistory.js";
 import LanguageSwitch from "./components/LanguageSwitch.jsx";
 import Notice from "./components/Notice.jsx";
 import CheckTextScreen from "./screens/CheckTextScreen.jsx";
+import DemoScreen from "./screens/DemoScreen.jsx";
 import PagesScreen from "./screens/PagesScreen.jsx";
 import ReadScreen from "./screens/ReadScreen.jsx";
 import ReportScreen from "./screens/ReportScreen.jsx";
 import RetellScreen from "./screens/RetellScreen.jsx";
 import SetupScreen from "./screens/SetupScreen.jsx";
+import WelcomeScreen from "./screens/WelcomeScreen.jsx";
 
 const LANGUAGE_KEY = "padhosath-language";
 const CHILD_KEY = "padhosath-child";
@@ -55,8 +57,15 @@ export default function App() {
     open(HOME, { replace: true });
   }
 
+  // The first screen and the demo work without the server.
+  const offline = !child && view.screen !== "setup";
+
   let screen;
-  if (!child) {
+  if (offline && view.screen === "demo") {
+    screen = <DemoScreen t={t} onStart={() => open({ screen: "setup" }, { replace: true })} />;
+  } else if (offline) {
+    screen = <WelcomeScreen t={t} onDemo={() => open({ screen: "demo" })} onStart={() => open({ screen: "setup" })} />;
+  } else if (!child) {
     screen = <SetupScreen t={t} ready={ready} onLanguage={setLang} onDone={saveChild} />;
   } else if (view.screen === "check") {
     screen = (
@@ -138,15 +147,15 @@ export default function App() {
   return (
     <main>
       <header>
-        {child && view.screen !== "pages" ? (
+        {view.screen !== "pages" ? (
           <button className="back" onClick={() => window.history.back()} aria-label={t.back}>←</button>
         ) : (
           <h1 translate="no">📖 PadhoSath</h1>
         )}
-        {child && <LanguageSwitch lang={lang} onChange={setLang} label={t.chooseLanguage} />}
+        {(child || offline) && <LanguageSwitch lang={lang} onChange={setLang} label={t.chooseLanguage} />}
       </header>
-      {server === "waking" && <Notice icon="🌅" text={t.waking} voice="waking" t={t} />}
-      {server === "down" && (
+      {!offline && server === "waking" && <Notice icon="🌅" text={t.waking} voice="waking" t={t} />}
+      {!offline && server === "down" && (
         <Notice icon="📶" text={t.down} voice="down" t={t}>
           <button className="secondary" onClick={connect}>🔄 {t.reconnect}</button>
         </Notice>

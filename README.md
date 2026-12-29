@@ -14,6 +14,7 @@ Many children practise reading at home with a parent who can't read the book the
 
 | Feature | Status |
 |---|---|
+| See a saved example before signing up, with no name or microphone | Built, being tested on phones |
 | Read a sentence aloud and see how each word went | Working |
 | Hindi and English books, with the app and every message in the parent's language (Hindi or English) | Working |
 | Add a page by taking a photo of a schoolbook | Working |

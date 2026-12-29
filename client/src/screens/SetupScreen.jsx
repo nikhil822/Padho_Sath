@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { addChild } from "../api.js";
 import { clip } from "../strings.js";
 import ErrorNotice from "../components/ErrorNotice.jsx";
@@ -9,9 +9,15 @@ export default function SetupScreen({ t, ready, onLanguage, onDone }) {
   const [name, setName] = useState("");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState(null);
+  const input = useRef(null);
 
   async function submit(event) {
     event.preventDefault();
+    if (!name.trim()) {
+      setError("name_missing");
+      input.current.focus();
+      return;
+    }
     setSaving(true);
     setError(null);
     try {
@@ -27,9 +33,20 @@ export default function SetupScreen({ t, ready, onLanguage, onDone }) {
       <LanguageChoice label={`🗣️ ${t.parentLanguage}`} value={t.lang} onChange={onLanguage} />
       <label className="field">
         <span>🧒 {t.childName}</span>
-        <input value={name} onChange={(e) => setName(e.target.value)} maxLength={40} autoComplete="off" />
+        <input
+          ref={input}
+          value={name}
+          onChange={(e) => {
+            setName(e.target.value);
+            setError(null);
+          }}
+          maxLength={40}
+          autoComplete="off"
+          aria-invalid={error === "name_missing"}
+        />
         <small>{t.childNameHint}</small>
       </label>
+      {error === "name_missing" && <ErrorNotice code={error} t={t} />}
       <section className="coach">
         <PlayButton sounds={[clip(t, "consent")]} label={t.listen} />
         <p>🔒 {t.consentIntro}</p>
@@ -39,8 +56,8 @@ export default function SetupScreen({ t, ready, onLanguage, onDone }) {
           <li>🧒 {t.consentName}</li>
         </ul>
       </section>
-      {error && <ErrorNotice code={error} t={t} />}
-      <button className="primary" disabled={!ready || saving || !name.trim()}>✅ {t.agreeAndStart}</button>
+      {error && error !== "name_missing" && <ErrorNotice code={error} t={t} />}
+      <button className="primary" disabled={!ready || saving}>✅ {t.agreeAndStart}</button>
     </form>
   );
 }

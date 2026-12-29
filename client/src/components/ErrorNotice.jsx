@@ -11,6 +11,7 @@ const ICONS = {
   photo_missing: "📷",
   too_many_photos: "📷",
   file_too_large: "📷",
+  name_missing: "🧒",
   text_missing: "✏️",
   text_too_long: "✏️",
 };
