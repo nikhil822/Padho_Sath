@@ -11,7 +11,7 @@ const COMMON = new Set(
   ("है हैं हूँ हो था थे थी में पर से को का के की ने और या भी ही तो न ना यह ये वह वे एक इस उस कि जो कर उसे इसे मैं तुम हम आप नहीं बहुत माँ गए गया गई होता होती होते " +
     "a an the is am are was were be been i you he she it we they me him her us them my your his its our their this that these those of to in on at by for from with and or but so if as not no do does did has have had can will there").split(" ").map(normalize)
 );
-const UNKIND = ["गलत", "ख़राब", "बुरा", "फेल", "बेवकूफ", "wrong", "bad", "stupid", "dumb", "fail"].map(normalize);
+const UNKIND = ["गलत", "ख़राब", "बुरा", "फेल", "बेवकूफ", "wrong", "bad", "stupid", "dumb", "fail", "ଭୁଲ", "ଖରାପ", "ମନ୍ଦ", "ବୋକା", "ଫେଲ"].map(normalize);
 
 // In the same order as saved outcomes, because compareReading does the splitting for both.
 export const splitWords = (text) => compareReading(text, "").words.map((w) => clean(w.word));
@@ -44,6 +44,7 @@ export const needsMeaning = (word) => !COMMON.has(normalize(word));
 const SCRIPT = {
   "hi-IN": /^[\p{Script=Devanagari}\s,-]+$/u,
   "en-IN": /^[\p{Script=Latin}\s,'’-]+$/u,
+  "od-IN": /^[\p{Script=Oriya}\u200C\u200D\s,-]+$/u,
 };
 
 export const isScript = (text, lang) => SCRIPT[lang].test(text);

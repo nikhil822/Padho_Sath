@@ -107,3 +107,22 @@ test("a meaning must be in the parent's language", () => {
     assert.equal(checkMeaning(word, meaning, lang), null, meaning);
   }
 });
+
+test("an Odia-speaking parent hears the word in the book's language and the rest in Odia", () => {
+  const parts = buildMessage({ name: "Aarav", kind: "coach", words: [{ word: "morning", meaning: "ସକାଳ" }], bookLang: "en-IN", parentLang: "od-IN" });
+  assert.deepEqual(parts.map((p) => p.lang), ["od-IN", "en-IN", "od-IN", "od-IN"]);
+  assert.equal(parts[1].text, "morning.");
+  assert.equal(parts[2].text, "ମାନେ, ସକାଳ।");
+  assert.equal(checkMeaning("morning", "ସକାଳ।", "od-IN"), "ସକାଳ");
+  for (const meaning of ["सुबह", "early", "ଭୁଲ କଥା"]) assert.equal(checkMeaning("morning", meaning, "od-IN"), null);
+});
+
+test("every parent language has every message", async () => {
+  const { MESSAGES, PARENT_LANGS } = await import("../src/lib/languages.js");
+  const { STRINGS } = await import("../../client/src/strings.js");
+  const shape = (o) => Object.entries(o).flatMap(([k, v]) => (v && typeof v === "object" && !Array.isArray(v) ? shape(v).map((x) => `${k}.${x}`) : [k])).filter((k) => k !== "demo.lang").sort();
+  for (const lang of PARENT_LANGS) {
+    assert.deepEqual(shape(MESSAGES[lang]), shape(MESSAGES["hi-IN"]), lang);
+    assert.deepEqual(shape(STRINGS[lang]), shape(STRINGS["hi-IN"]), lang);
+  }
+});

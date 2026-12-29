@@ -6,7 +6,8 @@ import WordResults from "../components/WordResults.jsx";
 // A saved example. No name, no microphone and no calls to the server or to Sarvam.
 export default function DemoScreen({ t, onStart }) {
   const [step, setStep] = useState(0);
-  const { demo, lang } = t;
+  const { demo } = t;
+  const lang = demo.lang ?? t.lang; // the example book's language
   const sentence = demo.words.join(" ");
 
   const steps = [

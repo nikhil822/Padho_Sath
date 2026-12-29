@@ -19,7 +19,7 @@ Many children practise reading at home with a parent who can't read the book the
 | Tap any word to hear it slowly, then normally, with no microphone needed | Works on phones |
 | Storybook look for the first, reading and report screens, with our own artwork and icons, and no movement if the phone is set to reduce motion | Built, being tested on phones |
 | Read a sentence aloud and see how each word went | Working |
-| Hindi and English books, with the app and every message in the parent's language (Hindi or English) | Working |
+| Hindi and English books, with the app and every message in the parent's language | Working in Hindi and English. Odia is built and being checked by a native speaker |
 | Add a page by taking a photo of a schoolbook | Working |
 | Hear the scanned sentences before saving them | Built, being tested on phones |
 | Add a lesson of up to 5 photos at once | Working |
@@ -55,7 +55,7 @@ To keep the wait short, the word meanings and the fixed parts of the message are
 
 At the end of a page, a spoken report tells the parent how many sentences were read, which words were skipped or sounded different, and which got better.
 
-The parent chooses their language once, and the book's language with each lesson. The two can differ: with an English book and a Hindi-speaking parent, the hard word is spoken in English and everything else, including its meaning, in Hindi.
+The parent chooses their language once, and the book's language with each lesson. The two can differ: with an English book and a Hindi-speaking parent, the hard word is spoken in English and everything else, including its meaning, in Hindi. An Odia-speaking parent hears the help in Odia in the same way.
 
 An unclear reading is never coached. If 105B or Bulbul fails, the parent still gets a recorded message.
 
@@ -144,7 +144,7 @@ Not measured yet. We will publish results from real readings here, including fal
 
 ## Limitations
 
-- Hindi and English only for now.
+- Books can be in Hindi or English. The parent can choose Hindi, English or Odia. Odia books are not supported yet.
 - The scanned text is read aloud so a parent who can't read can check it with the child, but fixing a mistake still needs someone who can type.
 - Speech recognition can be mistaken, so the app asks for another try and never says "wrong".
 - Headings, repeated sentences, blanks to fill in and sentences cut off by the photo are left out. So a verse that repeats in a poem is read once, and if a photo starts in the middle of a sentence, its second half can still appear.

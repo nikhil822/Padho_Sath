@@ -395,12 +395,14 @@ test("the book's language is used for reading, and the parent's for coaching", a
   await call("/read", reading());
   assert.deepEqual(languages, [EN, HI]);
   await expectError(await call("/pages/photo", photo({ bookLang: "xx" })), 400, "bad_language");
+  await expectError(await call("/pages/photo", photo({ bookLang: "od-IN" })), 400, "bad_language"); // for parents only, so far
   assert.match((await coach(call)).text, /यानी, पढ़ने की जगह/);
 
   // The parent changes language: new messages and new meanings.
   const change = (parentLang, family) => call(`/children/${ID}/language`, { json: { parentLang }, family });
   await expectError(await change(EN, OTHER_FAMILY), 404, "child_not_found");
   await expectError(await change("xx"), 400, "bad_language");
+  assert.ok((await change("od-IN")).ok);
   assert.equal((await change(EN)).status, 200);
   assert.equal(store.langs.parentLang, EN);
   assert.deepEqual((await coach(call)).audio.map(say), [

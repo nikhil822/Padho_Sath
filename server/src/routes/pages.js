@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { Router } from "express";
-import { isLang } from "../lib/languages.js";
+import { isBookLang } from "../lib/languages.js";
 import { samplePages } from "../lib/samplePage.js";
 import { splitSentences } from "../lib/pageText.js";
 import { pageReport, reportMessage } from "../lib/report.js";
@@ -34,7 +34,7 @@ export function pagesRouter({ store, takeCall, startPageJob, getPageJob, speak }
     const { childId, bookLang } = req.body ?? {};
     const child = isId(childId) && (await store.getChild(req.familyId, childId));
     if (!child) return fail(res, 404, "child_not_found");
-    if (!isLang(bookLang)) return fail(res, 400, "bad_language");
+    if (!isBookLang(bookLang)) return fail(res, 400, "bad_language");
     const files = req.files ?? [];
     if (!files.length || !files.every((f) => f.size && PHOTO_TYPES.includes(f.mimetype))) return fail(res, 400, "photo_missing");
 
@@ -76,7 +76,7 @@ export function pagesRouter({ store, takeCall, startPageJob, getPageJob, speak }
   router.post("/", async (req, res) => {
     const { childId, bookLang, text, photoHash, sample } = req.body ?? {};
     if (!isId(childId)) return fail(res, 404, "child_not_found");
-    if (!isLang(bookLang)) return fail(res, 400, "bad_language");
+    if (!isBookLang(bookLang)) return fail(res, 400, "bad_language");
     const pageText = sample === true ? samplePages[bookLang] : text;
     const sampleKey = bookLang === "hi-IN" ? "sample" : `sample-${bookLang}`;
     const sourceKey = sample === true ? sampleKey : photoHash;

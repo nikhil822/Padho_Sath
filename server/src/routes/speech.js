@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { isLang } from "../lib/languages.js";
+import { isBookLang } from "../lib/languages.js";
 import { complete, createSpeech, messagePieces, slowThenNormal } from "../lib/speech.js";
 import { fail, isId, perFamily } from "./shared.js";
 
@@ -15,7 +15,7 @@ export function speechRouter({ store, takeCall, speak }) {
     const { childId, text, lang } = body ?? {};
     const child = isId(childId) && (await store.getChild(familyId, childId));
     if (!child) return [404, "child_not_found"];
-    if (!isLang(lang)) return [400, "bad_language"];
+    if (!isBookLang(lang)) return [400, "bad_language"];
     if (typeof text !== "string" || !/\p{L}/u.test(text)) return [400, "text_missing"];
     if (text.length > maxLength) return [400, "text_too_long"];
     return null;

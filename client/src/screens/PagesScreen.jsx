@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { addSamplePage, getReviews, listPages, readPhotos } from "../api.js";
 import { shrinkPhoto } from "../shrinkPhoto.js";
-import { clip } from "../strings.js";
+import { BOOK_LANGUAGES, clip } from "../strings.js";
 import ErrorNotice from "../components/ErrorNotice.jsx";
 import LanguageChoice from "../components/LanguageChoice.jsx";
 import Notice from "../components/Notice.jsx";
@@ -105,7 +105,7 @@ export default function PagesScreen({ t, child, ready, skip, onSkip, onReview, o
       <h2>{t.hello} <span translate="no">{child.name}</span> 👋</h2>
 
       <div className="add-page">
-        <LanguageChoice label={`📖 ${t.bookLanguage}`} value={bookLang} onChange={chooseBookLang} disabled={disabled}>
+        <LanguageChoice label={`📖 ${t.bookLanguage}`} languages={BOOK_LANGUAGES} value={bookLang} onChange={chooseBookLang} disabled={disabled}>
           <PlayButton sounds={[clip(t, "bookLanguage")]} label={t.listen} />
         </LanguageChoice>
 

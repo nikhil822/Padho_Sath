@@ -19,7 +19,7 @@ const CHILD_KEY = "padhosath-child";
 const HOME = { screen: "pages" };
 
 export default function App() {
-  const [lang, setLang] = useState(() => (localStorage.getItem(LANGUAGE_KEY) ?.startsWith("en") ? "en-IN" : "hi-IN"));
+  const [lang, setLang] = useState(() => STRINGS[localStorage.getItem(LANGUAGE_KEY)]?.lang ?? "hi-IN");
   const [child, setChild] = useState(() => JSON.parse(localStorage.getItem(CHILD_KEY)));
   const [server, setServer] = useState("checking"); // checking | waking | ready | down
   const [skip, setSkip] = useState(0); // days moved ahead by the demo button, until the app is reloaded

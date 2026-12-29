@@ -10,8 +10,8 @@
   --honey: #fdebc8;
   --line: #ecdcc2;
   --shadow: 0 2px 0 #ecdcc2, 0 8px 24px rgb(120 80 30 / 10%);
-  /* Android phones already include Noto Sans Devanagari. */
-  font-family: "Noto Sans Devanagari", "Noto Sans", "Kohinoor Devanagari", "Nirmala UI", system-ui, sans-serif;
+  /* Android phones already include the Noto fonts for Hindi and Odia. */
+  font-family: "Noto Sans Devanagari", "Noto Sans Oriya", "Noto Sans", "Kohinoor Devanagari", "Oriya Sangam MN", "Nirmala UI", system-ui, sans-serif;
   color: var(--ink);
   background: var(--page);
 }
@@ -378,4 +378,13 @@ input:focus-visible, textarea:focus-visible { outline: 3px solid var(--brand); o
   .welcome-actions { gap: 4px; padding: 0; }
   .welcome-actions .primary { min-height: 56px; }
   .actions > * { min-height: 56px; }
+}
+
+/* Three languages have to fit beside the name on a small phone. */
+@media (max-width: 480px) {
+  header { gap: 4px; }
+  h1 { gap: 4px; font-size: 18px; }
+  .languages { gap: 0; }
+  .languages button { min-width: 48px; padding: 0 8px; }
+  .language-buttons button { padding: 0 4px; font-size: 18px; white-space: nowrap; }
 }
