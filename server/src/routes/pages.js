@@ -60,6 +60,17 @@ export function pagesRouter({ store, takeCall, startPageJob, getPageJob, speak }
     res.json(await getPageJob(req.params.jobId));
   });
 
+  // The sentences that text would be saved as, so they can be heard first. Saves nothing.
+  router.post("/split", (req, res) => {
+    const { text } = req.body ?? {};
+    if (typeof text !== "string") return fail(res, 400, "text_missing");
+    if (text.length > MAX_TEXT) return fail(res, 400, "text_too_long");
+    const sentences = splitSentences(text);
+    if (!sentences.length) return fail(res, 400, "text_missing");
+    if (sentences.length > MAX_SENTENCES) return fail(res, 400, "text_too_long");
+    res.json({ sentences });
+  });
+
   // Body: { childId, bookLang, text, photoHash } with the checked text, or { childId, bookLang, sample: true }
   router.post("/", async (req, res) => {
     const { childId, bookLang, text, photoHash, sample } = req.body ?? {};

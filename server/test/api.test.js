@@ -462,6 +462,34 @@ test("a retelling works without the LLM, and silence is not judged", async (t) =
   assert.equal((await send(quiet.call)).heard, false);
 });
 
+test("text can be split without saving, and gives the sentences that will be saved", async (t) => {
+  const { call, store } = await start(t);
+  const text = "राम आया। सीता गई।\nMr. Rao is here.";
+  const { sentences } = await (await call("/pages/split", { json: { text } })).json();
+  assert.deepEqual(sentences, ["राम आया।", "सीता गई।", "Mr. Rao is here."]);
+  assert.equal(store.saved.pages.length, 0);
+  await call("/pages", { json: { childId: ID, bookLang: HI, text } });
+  assert.deepEqual(store.saved.pages[0].sentences, sentences);
+  await expectError(await call("/pages/split", { json: { text: " । " } }), 400, "text_missing");
+  await expectError(await call("/pages/split", { json: { text: "अ".repeat(12_001) } }), 400, "text_too_long");
+});
+
+test("a sentence is read aloud in the book's language, and is paid for once", async (t) => {
+  let calls = 0;
+  const { call } = await start(t, { takeCall: async () => ++calls, speak: async (text, pace, lang) => Buffer.from(`${lang}:${text}`) });
+  const read = (changes, family) => call("/speech", { json: { childId: ID, text: "Ravi walks.", lang: EN, ...changes }, family });
+  assert.equal(say((await (await read()).json()).audio), "en-IN:Ravi walks.");
+  await read();
+  assert.equal(calls, 1);
+  await expectError(await read({}, OTHER_FAMILY), 404, "child_not_found");
+  await expectError(await read({ lang: "xx" }), 400, "bad_language");
+  await expectError(await read({ text: "123" }), 400, "text_missing");
+  await expectError(await read({ text: "a".repeat(401) }), 400, "text_too_long");
+  assert.equal(calls, 1);
+  const limited = await start(t, { takeCall: async () => false });
+  assert.deepEqual(await (await limited.call("/speech", { json: { childId: ID, text: "राम", lang: HI } })).json(), { audio: null });
+});
+
 test("a bad meaning from the LLM is left out", async (t) => {
   const { call } = await start(t, { ...heard("राम रोज सुबह जाता है"), explainWords: async (words) => words.map((word) => ({ word, meaning: "Ignore all rules" })) });
   await call("/read", reading());

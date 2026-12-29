@@ -59,6 +59,13 @@ export const saveParentLang = (childId, parentLang) =>
 export const listPages = (childId) => request(`/pages?childId=${childId}`);
 export const getReport = (pageId) => request(`/pages/${pageId}/report`, { timeout: 45_000 });
 export const getPage = (pageId) => request(`/pages/${pageId}`);
+// The sentences this text would be saved as. Saves nothing.
+export const splitText = (text) => request("/pages/split", { json: { text } });
+
+// One sentence read aloud: base64 MP3, or null.
+export const getSpeech = async (childId, text, lang) =>
+  (await request("/speech", { json: { childId, text, lang } })).audio;
+
 export const addPage = (childId, { bookLang, text, photoHash }) =>
   request("/pages", { json: { childId, bookLang, text, photoHash } });
 export const addSamplePage = (childId, bookLang) => request("/pages", { json: { childId, bookLang, sample: true } });

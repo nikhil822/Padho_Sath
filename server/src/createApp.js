@@ -8,6 +8,7 @@ import { readRouter } from "./routes/read.js";
 import { retellRouter } from "./routes/retell.js";
 import { reviewsRouter } from "./routes/reviews.js";
 import { fail, perIp, requireFamily } from "./routes/shared.js";
+import { speechRouter } from "./routes/speech.js";
 import { SarvamError } from "./sarvam/request.js";
 
 // The database and Sarvam calls are passed in, so tests can replace them.
@@ -24,6 +25,7 @@ export function createApp({ express: expressFactory = express, clientOrigin, ...
   app.use("/api/read", readRouter(deps));
   app.use("/api/retell", retellRouter(deps));
   app.use("/api/reviews", reviewsRouter(deps));
+  app.use("/api/speech", speechRouter(deps));
   app.use("/api/coach", coachRouter(deps));
   app.use("/api/attempts", attemptsRouter(deps));
 

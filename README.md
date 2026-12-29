@@ -18,12 +18,13 @@ Many children practise reading at home with a parent who can't read the book the
 | Read a sentence aloud and see how each word went | Working |
 | Hindi and English books, with the app and every message in the parent's language (Hindi or English) | Working |
 | Add a page by taking a photo of a schoolbook | Working |
+| Hear the scanned sentences before saving them | Built, being tested on phones |
 | Add a lesson of up to 5 photos at once | Working |
 | Save pages and progress | Working |
 | Spoken coaching for the parent | Working |
 | Spoken report for the parent after each page | Working |
 | Hard words come back after 1, 3 and 7 days | Working |
-| Retelling the page in the child's own words | Built, being tested on phones |
+| Retelling the page in the child's own words | In progress: it can still misjudge a retelling |
 
 ## How a reading works
 
@@ -141,7 +142,7 @@ Not measured yet. We will publish results from real readings here, including fal
 ## Limitations
 
 - Hindi and English only for now.
-- Someone needs to check the text from a photo, which a parent who can't read may not be able to do.
+- The scanned text is read aloud so a parent who can't read can check it with the child, but fixing a mistake still needs someone who can type.
 - Speech recognition can be mistaken, so the app asks for another try and never says "wrong".
 - A child who skips more than half a sentence is asked to read again, and isn't shown the missed words.
 - A word meaning can sometimes be poor. In a check of 28 words, about 2 were.
