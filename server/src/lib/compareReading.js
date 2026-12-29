@@ -6,21 +6,48 @@ const CORRECT_AT = 0.85;     // similarity at or above this counts as correct
 const CLOSE_AT = 0.5;        // similarity at or above this is "close"
 const LONG_PAUSE_SEC = 1.5;  // silence before a word that suggests a struggle
 
+// Spellings that sound the same. Saaras often picks a different one from the book.
+const SAME_SOUND = [
+  // English short forms: "do not" for "don't"
+  [/^can['’]t$/, "cannot"],
+  [/^won['’]t$/, "willnot"],
+  [/n['’]t$/, "not"],
+  [/['’]ll$/, "will"],
+  [/['’]re$/, "are"],
+  [/['’]ve$/, "have"],
+  [/['’]d$/, "would"],
+  [/^i['’]m$/, "iam"],
+  [/^let['’]?s$/, "letus"],
+  [/^it['’]?s$/, "itis"],
+  [/^(he|she|that|there|here|what|where|who)['’]s$/, "$1is"],
+  // British and American: "color" for "colour"
+  [/(?<=col|fav|neighb|flav|harb|hon|lab|hum)our/, "or"],
+  [/(?<=cent|theat|met|lit|fib)re(?=s?$)/, "er"],
+  [/^grey/, "gray"],
+  [/^tyre/, "tire"],
+  [/^plough/, "plow"],
+  [/^jewellery$/, "jewelry"],
+  [/^mr$/, "mister"],
+  [/^dr$/, "doctor"],
+  [/^ok$/, "okay"],
+  // Hindi
+  [/\u093C/g, ""],                           // nukta: ज़ -> ज
+  [/\u0901/g, "\u0902"],                     // chandrabindu -> anusvara: माँ -> मां
+  [/ङ्(?=[क-घ])|ञ्(?=[च-झ])|ण्(?=[ट-ढ])|न्(?=[त-ध])|म्(?=[प-भ])/g, "\u0902"], // हिन्दी -> हिंदी
+  [/(?<=[^्])ये/g, "ए"],                      // गये -> गए
+  [/(?<=[^्])यी/g, "ई"],                      // नयी -> नई
+  [/^छ(ः|ह)$/, "छ"],                          // छः, छह
+  [/ः/g, ""],                                 // दुःख -> दुख
+];
+
 // Remove differences that are spelling or punctuation, not reading mistakes.
 export function normalize(word) {
-  return word
+  const plain = word
     .normalize("NFC")
     .toLowerCase()
-    // English: Saaras may write "do not" for "don't", or "color" for "colour".
-    .replace(/^can['’]t/, "cannot")
-    .replace(/^won['’]t/, "willnot")
-    .replace(/n['’]t(?!\p{L})/u, "not")
-    .replace(/['’]ll(?!\p{L})/u, "will")
-    .replace(/['’]re(?!\p{L})/u, "are")
-    .replace(/(?<=col|fav|neighb|flav|harb|hon|lab|hum)our/, "or")
-    .replace(/^grey/, "gray")
-    .replace(/\u093C/g, "")          // nukta: ज़ -> ज
-    .replace(/\u0901/g, "\u0902")    // chandrabindu -> anusvara: माँ -> मां
+    .replace(/^[^\p{L}\p{M}\p{N}]+|[^\p{L}\p{M}\p{N}]+$/gu, ""); // outer punctuation, so the rules see the word's end
+  return SAME_SOUND
+    .reduce((text, [from, to]) => text.replace(from, to), plain)
     .replace(/[^\p{L}\p{M}\p{N}]/gu, ""); // punctuation, danda, joiners
 }
 

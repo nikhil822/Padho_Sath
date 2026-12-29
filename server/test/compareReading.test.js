@@ -84,9 +84,40 @@ test("English spelling and short forms are not mistakes", () => {
     ["She won't come.", "She will not come."],
     ["We'll go, and they're hungry.", "We will go and they are hungry."],
     ["The colour of the butterfly is grey.", "The color of the butterfly is gray."],
+    ["I've lost it and I'm sad.", "I have lost it and I am sad."],
+    ["The farmer has a plough and she's his neighbour.", "The farmer has a plow and she is his neighbor."],
+    ["It is late, so let's go.", "It's late, so let us go."],
+    ["It's raining.", "Its raining."],
+    ["He's near the centre.", "He's near the center."],
+    ["Let's play with the tyre.", "Let's play with the tire."],
+    ["Dr. Meena and Mr. Rao said OK.", "Doctor Meena and Mister Rao said okay."],
   ]) {
     assert.equal(compareReading(printed, heard).accuracy, 1, printed);
   }
   assert.equal(compareReading("I can run.", "I can't run.").words[1].label, "close"); // still a real difference
   assert.equal(compareReading("This is our house.", "This is or house.").words[2].label, "close");
+});
+
+test("Hindi words with two accepted spellings are not mistakes", () => {
+  for (const [one, other] of [
+    ["माँ ने पाँच रुपए दिए।", "माँ ने पाँच रुपये दिये"], // real Saaras output
+    ["वे बहुत दुःखी हुए।", "वे बहुत दुखी हुए"], // real Saaras output
+    ["बच्चे गये और नयी किताब लाये।", "बच्चे गए और नई किताब लाए"],
+    ["मुझे हिन्दी चाहिये।", "मुझे हिंदी चाहिए"],
+    ["लम्बा बन्दर अण्डा खाता है।", "लंबा बंदर अंडा खाता है"],
+    ["सम्बन्ध और पङ्ख", "संबंध और पंख"],
+    ["छः बजे", "छह बजे"],
+  ]) {
+    assert.equal(compareReading(one, other).accuracy, 1, one);
+    assert.equal(compareReading(other, one).accuracy, 1, other);
+  }
+});
+
+test("words that really differ are still noticed", () => {
+  for (const [printed, heard] of [
+    ["गए", "गया"], ["गई", "गए"], ["दिन", "दीन"], ["हिंदी", "हिंद"], ["बंदर", "अंदर"], ["रुपए", "रुपया"],
+    ["he's", "he"], ["I've", "I"], ["centre", "enter"], ["tyre", "tired"], ["plough", "play"], ["its", "it"],
+  ]) {
+    assert.notEqual(compareReading(printed, heard).words[0].label, "correct", `${printed} / ${heard}`);
+  }
 });
